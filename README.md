@@ -12,7 +12,7 @@ Veranstaltungskalender. Deploy-fertig für **Vercel**.
 `/` Start · `/ueber-uns` · `/deine-zukunft` (Berufe-Browser mit Filter, Merkliste,
 Live-Stellen) · `/beruf?b=<slug>` (Detailseiten für ~150 Berufe) · `/fuer-schulen` ·
 `/kooperation` · `/referenzen` · `/kontakt` · `/terminbuchung` (Schüler-Buchung) · `/blog` ·
-`/jahresgespraech` (Wunschtermin für Partner, Abgleich mit dem Microsoft-Kalender)
+`/jahresgespraech` (Wunschtermin für Partner prüfen und buchen, Abgleich mit dem Microsoft-Kalender)
 
 **Dynamisch (Supabase):**
 - `/partner-portal` – Login für Partnerunternehmen, eigene **Stellen** anlegen/löschen,
@@ -285,9 +285,10 @@ Stellenanzeige einfügen und bekommen eine ehrliche Reaktion aus Sicht der Perso
 
 ## 7. Jahresgespräch: Wunschtermin mit Abgleich im Microsoft-Kalender
 
-Auf `/jahresgespraech` wählen Partnerunternehmen **nur einen Wunschtermin** (Tag + Uhrzeit).
-Der Kalender zeigt dabei **keine Belegung**: Alle wählbaren Werktage sehen gleich aus,
-niemand sieht, was frei oder schon gebucht ist.
+Auf `/jahresgespraech` gibt es **keinen Kalender mit Belegung**, sondern nur **ein Feld für den
+Wunschtermin** (Datum + Uhrzeit) und einen Button **„Prüfen"**. Die Seite meldet nur, ob *dieser*
+Termin frei ist oder nicht; niemand sieht, was sonst frei oder schon gebucht ist. Ist er frei,
+erscheint das Formular zum Buchen.
 
 **Regeln** (alle in `lib/jahresgespraech.js`, `JG`):
 
@@ -298,23 +299,26 @@ niemand sieht, was frei oder schon gebucht ist.
 - Mo–Fr, ohne gesetzliche Feiertage in NRW, frühestens **übermorgen**, höchstens
   **ca. 6 Monate** im Voraus.
 
-**Ablauf beim Absenden** (`app/api/jahresgespraech/route.js`):
+**Ablauf** (`app/api/jahresgespraech/route.js`):
 
-1. Die API liest über **Microsoft Graph** die Termine im Zeitraum Anfahrt bis Rückfahrt
-   (`lib/msKalender.js`). Als belegt zählt alles außer „Frei" und abgesagten Terminen,
-   also auch „Mit Vorbehalt", „Abwesend" und ganztägige Termine.
-2. **Passt es**, wird das Gespräch eingetragen (Kategorie „Jahresgespräch") und der Partner
-   bekommt automatisch eine **Outlook-Einladung**. Davor und danach wird je ein Block
-   „Anfahrt"/„Rückfahrt" (Kategorie „Fahrzeit") eingetragen. Das Team bekommt eine Info-Mail.
-   Fahrzeit-Blöcke zweier Gespräche dürfen sich überlappen, zwischen zwei Gesprächen
-   reicht also eine Stunde.
-3. **Passt es nicht**, sagt die Seite nur, dass *dieser* Wunsch nicht geht. Der Partner kann
-   einen anderen Wunsch wählen oder sich mit einem Klick einen Vorschlag von uns schicken
-   lassen (geht als Mail ans Team).
-4. **Ohne Kalender-Anbindung** (oder wenn Microsoft nicht erreichbar ist) geht der Wunschtermin
-   als Anfrage per Mail ans Team, der Partner bekommt eine Eingangsbestätigung.
+1. **Prüfen** (`aktion: "pruefen"`): Die API liest über **Microsoft Graph** die Termine im
+   Zeitraum Anfahrt bis Rückfahrt (`lib/msKalender.js`) und antwortet nur mit `frei`, `belegt`
+   oder `unbekannt`. Dabei wird nichts eingetragen. Als belegt zählt alles außer „Frei" und
+   abgesagten Terminen, also auch „Mit Vorbehalt", „Abwesend" und ganztägige Termine.
+2. **Frei → Buchen:** Partner trägt seine Daten ein. Die API prüft noch einmal (es könnte
+   inzwischen jemand anderes gebucht haben), trägt das Gespräch ein (Kategorie
+   „Jahresgespräch") und der Partner bekommt automatisch eine **Outlook-Einladung**. Davor und
+   danach wird je ein Block „Anfahrt"/„Rückfahrt" (Kategorie „Fahrzeit") eingetragen. Das Team
+   bekommt eine Info-Mail. Fahrzeit-Blöcke zweier Gespräche dürfen sich überlappen, zwischen
+   zwei Gesprächen reicht also eine Stunde.
+3. **Nicht frei:** Partner probiert einen anderen Termin oder lässt sich per Klick einen
+   Vorschlag von uns schicken (geht als Mail ans Team).
+4. **Ohne Kalender-Anbindung** (oder wenn Microsoft nicht erreichbar ist) meldet die Prüfung
+   „kann gerade nicht automatisch prüfen". Der Wunschtermin geht dann als Anfrage per Mail ans
+   Team, der Partner bekommt eine Eingangsbestätigung.
 
-Rate-Limit: 10 Versuche pro IP in 10 Minuten (damit niemand den Kalender abtastet).
+Rate-Limits pro IP in 10 Minuten: 15 Prüfungen und 10 Buchungen (damit niemand den Kalender
+abtastet).
 
 ### Kalender anbinden (einmalig, braucht Admin-Rechte im Microsoft 365)
 

@@ -5,19 +5,24 @@ import { JG, uhrzeiten, endeVon, heuteBerlin, tagGesperrt, datumLang, berlinZuUt
 import { msKalenderKonfiguriert, belegteZeiten, terminEintragen } from "@/lib/msKalender";
 
 /* Jahresplanungsgespräch: Wunschtermin prüfen und eintragen.
-   POST { datum, uhrzeit, unternehmen, name, email, telefon, adresse, nachricht,
-          anfrage, hp, t }
 
-   1) Termin + Fahrzeit (je 60 Min davor/danach) werden mit dem Microsoft-
-      Kalender abgeglichen (lib/msKalender.js).
-   2) Passt es, wird das Gespräch eingetragen, der Partner bekommt eine Outlook-
-      Einladung, das Team eine Info-Mail          -> { ok, status: "gebucht" }
-   3) Passt es nicht                              -> 409 { status: "belegt" }
-      Die Antwort verrät nur, dass DIESER Wunsch nicht geht – keine anderen
-      freien oder belegten Zeiten.
-   4) anfrage: true (Partner möchte einen Vorschlag von uns), Kalender nicht
+   A) Prüfen – POST { aktion: "pruefen", datum, uhrzeit, hp }
+      Gleicht Gespräch + Fahrzeit (je 60 Min davor/danach) mit dem Microsoft-
+      Kalender ab (lib/msKalender.js) und trägt NICHTS ein.
+      -> { status: "frei" | "belegt" | "unbekannt" }
+      "unbekannt": Kalender nicht angebunden oder nicht erreichbar.
+      Die Antwort betrifft nur DIESEN Wunsch – keine anderen freien oder
+      belegten Zeiten. Ein eigenes Rate-Limit verhindert das Abtasten.
+
+   B) Buchen – POST { datum, uhrzeit, unternehmen, name, email, telefon,
+                      adresse, nachricht, anfrage, hp, t }
+      Prüft erneut (zwischen Prüfen und Buchen kann jemand anderes gebucht
+      haben) und trägt das Gespräch ein. Der Partner bekommt eine Outlook-
+      Einladung, das Team eine Info-Mail       -> { status: "gebucht" }
+      Inzwischen belegt                        -> 409 { status: "belegt" }
+      anfrage: true (Partner möchte einen Vorschlag von uns), Kalender nicht
       eingerichtet oder nicht erreichbar: Wunsch per Mail ans Team, Partner
-      bekommt eine Eingangsbestätigung      -> { ok, status: "angefragt" } */
+      bekommt eine Eingangsbestätigung         -> { status: "angefragt" } */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -29,6 +34,19 @@ function clean(v, max) {
 
 function antwort(status, daten, http = 200) {
   return NextResponse.json({ ok: http < 300, status, ...daten }, { status: http });
+}
+
+/* "frei" | "belegt" | "unbekannt" */
+async function verfuegbarkeit(t) {
+  if (!msKalenderKonfiguriert()) return "unbekannt";
+  const beginn = berlinZuUtcMs(t.datum, t.uhrzeit);
+  try {
+    const belegt = await belegteZeiten(beginn - JG.pufferMin * 60000, beginn + (JG.dauerMin + JG.pufferMin) * 60000);
+    return terminPasst(belegt, beginn) ? "frei" : "belegt";
+  } catch (e) {
+    console.error("Jahresgespräch: Kalenderabgleich fehlgeschlagen – " + e.message);
+    return "unbekannt";
+  }
 }
 
 async function alsAnfrageMailen(t, grund) {
@@ -90,16 +108,26 @@ export async function POST(req) {
   };
   t.ende = uhrzeiten().includes(t.uhrzeit) ? endeVon(t.uhrzeit) : "";
 
-  if (!t.unternehmen || !t.name || !EMAIL.test(t.email) || !t.adresse) {
-    return antwort("ungueltig", { error: "Bitte Unternehmen, Name, E-Mail und Adresse angeben." }, 400);
-  }
   if (tagGesperrt(t.datum, heuteBerlin()) || !t.ende) {
     return antwort("ungueltig", { error: "Dieser Tag oder diese Uhrzeit kann nicht gewählt werden." }, 400);
   }
+  const ip = clientIp(req);
+
+  /* ---------- A) Nur prüfen ---------- */
+  if (b.aktion === "pruefen") {
+    if (String(b.hp || "").trim()) return antwort("unbekannt", {}); // Honeypot: Bots erfahren nichts
+    if (rateLimitErreicht("jahresgespraech-pruefen", ip, 15)) {
+      return antwort("fehler", { error: "Du hast gerade sehr viele Termine geprüft. Bitte versuch es in ein paar Minuten noch einmal." }, 429);
+    }
+    return antwort(await verfuegbarkeit(t), {});
+  }
+
+  /* ---------- B) Buchen bzw. als Anfrage schicken ---------- */
+  if (!t.unternehmen || !t.name || !EMAIL.test(t.email) || !t.adresse) {
+    return antwort("ungueltig", { error: "Bitte Unternehmen, Name, E-Mail und Adresse angeben." }, 400);
+  }
 
   // Spamschutz: Spam still verwerfen (ok:true), damit Bots keine Rückmeldung bekommen.
-  // Das Rate-Limit verhindert außerdem, dass jemand den Kalender durchprobiert.
-  const ip = clientIp(req);
   const grund = rateLimitErreicht("jahresgespraech", ip, 10)
     ? "Rate-Limit überschritten"
     : spamGrund({
@@ -124,18 +152,15 @@ export async function POST(req) {
   };
 
   if (b.anfrage === true) return zurAnfrage("Der Partner bittet um einen Terminvorschlag (Wunschzeit war im Kalender belegt).");
-  if (!msKalenderKonfiguriert()) return zurAnfrage("Microsoft-Kalender ist nicht angebunden – bitte manuell prüfen und eintragen.");
 
-  // 1) Abgleich mit dem Kalender: Gespräch + Fahrzeit davor und danach
-  const beginn = berlinZuUtcMs(t.datum, t.uhrzeit);
-  let belegt;
-  try {
-    belegt = await belegteZeiten(beginn - JG.pufferMin * 60000, beginn + (JG.dauerMin + JG.pufferMin) * 60000);
-  } catch (e) {
-    console.error("Jahresgespräch: Kalenderabgleich fehlgeschlagen – " + e.message);
-    return zurAnfrage("Der Kalender war beim Abgleich nicht erreichbar – bitte manuell prüfen.");
+  // 1) Erneut abgleichen: Gespräch + Fahrzeit davor und danach
+  const frei = await verfuegbarkeit(t);
+  if (frei === "unbekannt") {
+    return zurAnfrage(msKalenderKonfiguriert()
+      ? "Der Kalender war beim Abgleich nicht erreichbar – bitte manuell prüfen."
+      : "Microsoft-Kalender ist nicht angebunden – bitte manuell prüfen und eintragen.");
   }
-  if (!terminPasst(belegt, beginn)) return antwort("belegt", {}, 409);
+  if (frei === "belegt") return antwort("belegt", {}, 409);
 
   // 2) Eintragen + Einladung an den Partner (verschickt Outlook selbst)
   try {

@@ -1,6 +1,6 @@
-// Jahresplanungsgespräch 2027: Partnerunternehmen wählen einen Wunschtermin.
-// Der Kalender (components/JahresgespraechBuchung.jsx) zeigt bewusst keine
-// Belegung; die API gleicht den Wunsch mit dem Microsoft-Kalender ab.
+// Jahresplanungsgespräch 2027: Partnerunternehmen tragen einen Wunschtermin ein
+// und prüfen ihn (components/JahresgespraechBuchung.jsx). Eine Belegung wird
+// nirgends gezeigt; die API gleicht nur diesen Wunsch mit dem Microsoft-Kalender ab.
 // Gestaltung nach dem Redesign (public/assets/bb.css) plus jahresgespraech.css.
 // Vorlagen (Mobbin): Calendly / Zoom Scheduler / Shade (Buchungskarte mit
 // Termindetails links, Kalender rechts), Kooperation-Hero (Phone mit schwebenden Hinweisen).
@@ -19,7 +19,7 @@ export const heroHtml = `
         <h1>Dein Jahresplanungs&shy;gespräch<br /><em>2027</em></h1>
         <p class="lead">Lass uns gemeinsam dein Ausbildungsjahr 2027 planen! In ${MIN} Minuten schauen wir, was bei dir ansteht und wo wir dich am besten unterstützen können.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#kalender">Wunschtermin wählen →</a>
+          <a class="btn btn-primary" href="#kalender">Wunschtermin prüfen →</a>
           <a class="btn btn-ghost" href="#themen">Was wir besprechen</a>
         </div>
       </div>
@@ -33,20 +33,15 @@ export const heroHtml = `
               <span class="jg-hp-service-ic">${IC.calendar}</span>
               <span><b>Jahresplanungsgespräch</b><small>${MIN} Min · bei dir vor Ort</small></span>
             </div>
-            <div class="jg-hp-cal">
-              <div class="jg-hp-cal-head"><b>Januar 2027</b><span>&#8249; &#8250;</span></div>
-              <div class="jg-hp-cal-grid">
-                <span class="jg-hp-wd">Mo</span><span class="jg-hp-wd">Di</span><span class="jg-hp-wd">Mi</span><span class="jg-hp-wd">Do</span><span class="jg-hp-wd">Fr</span>
-                <span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
-                <span>11</span><span class="is-sel">12</span><span>13</span><span>14</span><span>15</span>
-                <span>18</span><span>19</span><span>20</span><span>21</span><span>22</span>
-                <span>25</span><span>26</span><span>27</span><span>28</span><span>29</span>
-              </div>
+            <div class="jg-hp-feld">
+              <small>Dein Wunschtermin</small>
+              <span><i class="jg-hp-feld-ic">${IC.calendar}</i>Di, 12.01.2027<i class="jg-hp-feld-tr"></i>10:30 Uhr</span>
             </div>
-            <div class="jg-hp-slots">
-              <span>09:00</span><span class="is-sel">10:30</span><span>14:00</span>
-            </div>
-            <div class="jg-hp-btn">Wunschtermin senden</div>
+            <div class="jg-hp-pruefen">Prüfen</div>
+            <div class="jg-hp-frei"><span class="jg-hp-frei-ic">${IC.check}</span><span><b>Termin ist frei!</b><small>Jetzt Daten eintragen</small></span></div>
+            <div class="jg-hp-zeile"></div>
+            <div class="jg-hp-zeile jg-hp-zeile--kurz"></div>
+            <div class="jg-hp-btn">Termin buchen</div>
           </div>
         </a>
         <div class="jg-float jg-float--top" aria-hidden="true"><span class="jg-float-ic">${IC.calendar}</span><span><b>Termin gebucht</b><small>Di · 12.01. · 10:30 Uhr</small></span></div>
@@ -75,16 +70,16 @@ export const heroHtml = `
 
 `;
 
-// Linke Spalte der Buchungskarte (rechts sitzt der Wunschtermin-Kalender)
+// Linke Spalte der Buchungskarte (rechts sitzt das Wunschtermin-Feld)
 export const detailsHtml = `
           <span class="jg-details-badge">${IC.clock} ${MIN} Minuten · bei dir vor Ort</span>
           <h2 class="jg-details-h">Dein Jahres&shy;planungs&shy;gespräch 2027</h2>
           <p class="jg-details-p">Lass uns gemeinsam dein Ausbildungsjahr 2027 planen! In ${MIN} Minuten schauen wir, was bei dir ansteht und wo wir dich am besten unterstützen können: Welche NEST Explore Termine passen zu dir? Wann lohnen sich Workshops wie Azubi Knigge oder der Evaluationsworkshop?</p>
 
           <ol class="jg-steps">
-            <li><span class="jg-steps-n">1</span><div><b>Wunschtermin wählen</b><span>Tag und Uhrzeit zwischen 9 und 16 Uhr aussuchen.</span></div></li>
-            <li><span class="jg-steps-n">2</span><div><b>Daten eintragen</b><span>Unternehmen, Kontakt und wo wir dich besuchen.</span></div></li>
-            <li><span class="jg-steps-n">3</span><div><b>Einladung erhalten</b><span>Passt der Termin, kommt die Kalendereinladung per E-Mail.</span></div></li>
+            <li><span class="jg-steps-n">1</span><div><b>Wunschtermin eintragen</b><span>Tag und Uhrzeit zwischen 9 und 16 Uhr.</span></div></li>
+            <li><span class="jg-steps-n">2</span><div><b>Prüfen</b><span>Wir sagen dir sofort, ob der Termin frei ist.</span></div></li>
+            <li><span class="jg-steps-n">3</span><div><b>Buchen</b><span>Daten eintragen, die Kalendereinladung kommt per E-Mail.</span></div></li>
           </ol>
 
           <div class="jg-help">

@@ -11,7 +11,8 @@ Veranstaltungskalender. Deploy-fertig für **Vercel**.
 **Öffentliche Seiten** (statisch, schnell):
 `/` Start · `/ueber-uns` · `/deine-zukunft` (Berufe-Browser mit Filter, Merkliste,
 Live-Stellen) · `/beruf?b=<slug>` (Detailseiten für ~150 Berufe) · `/fuer-schulen` ·
-`/kooperation` · `/referenzen` · `/kontakt` · `/terminbuchung` (Schüler-Buchung) · `/blog`
+`/kooperation` · `/referenzen` · `/kontakt` · `/terminbuchung` (Schüler-Buchung) · `/blog` ·
+`/jahresgespraech` (Wunschtermin für Partner, Abgleich mit dem Microsoft-Kalender)
 
 **Dynamisch (Supabase):**
 - `/partner-portal` – Login für Partnerunternehmen, eigene **Stellen** anlegen/löschen,
@@ -103,6 +104,10 @@ git push -u origin main
    | `WHATSAPP_LANG` *(optional)* | Sprachcode, z. B. `de` |
    | `NEXT_PUBLIC_TERMIN_MAIL` *(optional)* | `info@nest-bildungsbar.de` |
    | `NEXT_PUBLIC_SITE_URL` *(empfohlen)* | `https://nest-bildungsbar.de` (Ziel der Passwort-Links) |
+   | `MS_TENANT_ID` *(Jahresgespräch)* | Verzeichnis-ID (Mandant) aus Microsoft Entra |
+   | `MS_CLIENT_ID` *(Jahresgespräch)* | Anwendungs-ID der App-Registrierung |
+   | `MS_CLIENT_SECRET` *(Jahresgespräch)* | geheimer Clientschlüssel der App |
+   | `MS_KALENDER_POSTFACH` *(Jahresgespräch)* | Postfach, dessen Kalender abgeglichen wird |
 4. **Deploy** klicken. Fertig – Vercel gibt dir eine `…vercel.app`-URL.
    Eigene Domain unter **Settings → Domains** verbinden.
 
@@ -278,6 +283,68 @@ Stellenanzeige einfügen und bekommen eine ehrliche Reaktion aus Sicht der Perso
 
 ---
 
+## 7. Jahresgespräch: Wunschtermin mit Abgleich im Microsoft-Kalender
+
+Auf `/jahresgespraech` wählen Partnerunternehmen **nur einen Wunschtermin** (Tag + Uhrzeit).
+Der Kalender zeigt dabei **keine Belegung**: Alle wählbaren Werktage sehen gleich aus,
+niemand sieht, was frei oder schon gebucht ist.
+
+**Regeln** (alle in `lib/jahresgespraech.js`, `JG`):
+
+- Gespräch **60 Minuten**, Beginn zwischen **9:00 und 15:00 Uhr** im 30-Minuten-Takt
+  (spätestes Ende 16:00 Uhr).
+- **60 Minuten Fahrzeit davor und danach** (An- und Abreise) müssen im Kalender frei sein.
+  Ein Gespräch um 10:00 braucht also 9:00–12:00 frei.
+- Mo–Fr, ohne gesetzliche Feiertage in NRW, frühestens **übermorgen**, höchstens
+  **ca. 6 Monate** im Voraus.
+
+**Ablauf beim Absenden** (`app/api/jahresgespraech/route.js`):
+
+1. Die API liest über **Microsoft Graph** die Termine im Zeitraum Anfahrt bis Rückfahrt
+   (`lib/msKalender.js`). Als belegt zählt alles außer „Frei" und abgesagten Terminen,
+   also auch „Mit Vorbehalt", „Abwesend" und ganztägige Termine.
+2. **Passt es**, wird das Gespräch eingetragen (Kategorie „Jahresgespräch") und der Partner
+   bekommt automatisch eine **Outlook-Einladung**. Davor und danach wird je ein Block
+   „Anfahrt"/„Rückfahrt" (Kategorie „Fahrzeit") eingetragen. Das Team bekommt eine Info-Mail.
+   Fahrzeit-Blöcke zweier Gespräche dürfen sich überlappen, zwischen zwei Gesprächen
+   reicht also eine Stunde.
+3. **Passt es nicht**, sagt die Seite nur, dass *dieser* Wunsch nicht geht. Der Partner kann
+   einen anderen Wunsch wählen oder sich mit einem Klick einen Vorschlag von uns schicken
+   lassen (geht als Mail ans Team).
+4. **Ohne Kalender-Anbindung** (oder wenn Microsoft nicht erreichbar ist) geht der Wunschtermin
+   als Anfrage per Mail ans Team, der Partner bekommt eine Eingangsbestätigung.
+
+Rate-Limit: 10 Versuche pro IP in 10 Minuten (damit niemand den Kalender abtastet).
+
+### Kalender anbinden (einmalig, braucht Admin-Rechte im Microsoft 365)
+
+1. **App registrieren:** [entra.microsoft.com](https://entra.microsoft.com) → *Identität →
+   Anwendungen → App-Registrierungen → Neue Registrierung*, Name z. B. „NEST Website Kalender",
+   nur dieses Verzeichnis. Von der Übersicht kopieren: **Anwendungs-ID** (`MS_CLIENT_ID`) und
+   **Verzeichnis-ID** (`MS_TENANT_ID`).
+2. **Berechtigung:** *API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph →
+   Anwendungsberechtigungen →* **`Calendars.ReadWrite`** → danach
+   **„Administratorzustimmung erteilen"**.
+3. **Geheimnis:** *Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel* → den **Wert**
+   sofort kopieren (`MS_CLIENT_SECRET`). Ablaufdatum notieren, vorher erneuern.
+4. **Auf ein Postfach beschränken (dringend empfohlen):** Ohne Beschränkung darf die App
+   *alle* Kalender im Mandanten lesen und schreiben. In der Exchange-Online-PowerShell:
+   ```powershell
+   Connect-ExchangeOnline
+   New-ApplicationAccessPolicy -AppId <MS_CLIENT_ID> -PolicyScopeGroupId <postfach@nest-bildungsbar.de> `
+     -AccessRight RestrictAccess -Description "Website: nur Kalender Jahresgespräch"
+   Test-ApplicationAccessPolicy -Identity <postfach@nest-bildungsbar.de> -AppId <MS_CLIENT_ID>   # -> Granted
+   ```
+   (Alternativ über „RBAC for Applications" in Exchange Online. Die Änderung kann bis zu
+   einer Stunde brauchen, bis sie greift.)
+5. **In Vercel** die vier Variablen `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`,
+   `MS_KALENDER_POSTFACH` setzen und neu deployen.
+
+**Testen:** Auf der Seite einen Wunschtermin wählen, der im Kalender sicher frei ist, und einen,
+der belegt ist. Fehler stehen in den Vercel-Logs unter „Jahresgespräch: …".
+
+---
+
 ## Projektstruktur
 
 ```
@@ -288,6 +355,7 @@ nest-vercel/
 │   ├── <route>/page.jsx  # öffentliche Seiten (rendern content/<name>.js)
 │   ├── beruf/page.jsx    # Beruf-Detail (clientseitig befüllt)
 │   ├── blog/             # Blog-Liste + [slug]
+│   ├── jahresgespraech/  # Wunschtermin für Partner (Kalender: components/JahresgespraechBuchung.jsx)
 │   ├── partner-portal/   # Login + Stellenverwaltung (Supabase)
 │   └── api/stellen/      # öffentliche Stellen-API
 ├── components/           # Header, Footer

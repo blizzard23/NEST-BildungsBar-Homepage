@@ -22,9 +22,9 @@
 .jg-hp-cal-head b { font-size: 10px; font-weight: 800; color: var(--navy); }
 .jg-hp-cal-head span { font-size: 11px; letter-spacing: 3px; color: var(--text-mute); }
 .jg-hp-cal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; text-align: center; }
-.jg-hp-cal-grid span { font-size: 9.5px; font-weight: 600; line-height: 21px; border-radius: 6px; color: #b4bccb; }
-.jg-hp-cal-grid .jg-hp-wd { font-size: 7.5px; font-weight: 800; line-height: 14px; letter-spacing: .4px; text-transform: uppercase; color: var(--text-mute); }
-.jg-hp-cal-grid .is-free { color: var(--navy); font-weight: 800; background: var(--gold-soft); }
+/* alle Tage gleich – wie im echten Kalender wird keine Belegung gezeigt */
+.jg-hp-cal-grid span { font-size: 9.5px; font-weight: 700; line-height: 21px; border-radius: 6px; color: var(--navy); background: #f4f6fa; }
+.jg-hp-cal-grid .jg-hp-wd { font-size: 7.5px; font-weight: 800; line-height: 14px; letter-spacing: .4px; text-transform: uppercase; color: var(--text-mute); background: none; }
 .jg-hp-cal-grid .is-sel { color: var(--gold); font-weight: 900; background: var(--navy); }
 
 .jg-hp-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
@@ -59,8 +59,7 @@
 /* ---------- Themen ---------- */
 .jg-themen .bb-col .bb-link { margin-top: 12px; }
 
-/* ---------- Buchungskarte: Details links, Kalender rechts ---------- */
-/* etwas breiter als die übrigen Abschnitte, damit der Bookings-Kalender Platz hat */
+/* ---------- Buchungskarte: Details links, Wunschtermin rechts ---------- */
 .jg-container { max-width: 1240px; }
 .jg-book {
   display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: stretch;
@@ -110,24 +109,99 @@
 .jg-cal-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--bb-line-2); }
 .jg-cal-title { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--bb-ink); }
 .jg-cal-title svg { width: 16px; height: 16px; color: var(--bb-hl); }
-.jg-cal-ext { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--bb-muted); text-decoration: none; white-space: nowrap; }
-.jg-cal-ext:hover { color: var(--bb-ink); }
 
-.jg-cal-frame { position: relative; flex: 1 0 auto; height: 900px; background: #fff; }
-.jg-cal-frame iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; }
-/* Platzhalter liegt hinter dem iframe und verschwindet, sobald der Kalender geladen ist */
-.jg-cal-loading {
-  position: absolute; inset: 0; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  font-size: 14.5px; color: var(--bb-muted);
-}
-.jg-spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--bb-line); border-top-color: var(--bb-gold); }
+/* Wunschtermin: drei Schritte untereinander. Der Kalender zeigt bewusst
+   keine Belegung – alle wählbaren Werktage sehen gleich aus. */
+.jg-wunsch { display: flex; flex-direction: column; gap: 30px; padding: 30px 32px 32px; }
+.jg-wunsch--laden { flex: 1; min-height: 480px; align-items: center; justify-content: center; gap: 14px; font-size: 14.5px; color: var(--bb-muted); }
+.jg-spinner { display: inline-block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--bb-line); border-top-color: var(--bb-gold); }
+.jg-spinner--klein { width: 16px; height: 16px; border-width: 2px; border-color: rgba(15,33,69,0.2); border-top-color: var(--bb-navy); }
 @media (prefers-reduced-motion: no-preference) {
   .jg-spinner { animation: jg-spin .9s linear infinite; }
   @keyframes jg-spin { to { transform: rotate(360deg); } }
 }
 
-.jg-note { margin: 18px 0 0; text-align: center; font-size: 14px; line-height: 1.55; color: var(--bb-muted); }
-.jg-note .bb-link { white-space: nowrap; }
+.jg-schritt { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; }
+/* Sprungziele (nach dem Absenden) nicht unter der festen Kopfzeile verstecken */
+.jg-schritt, .jg-cal { scroll-margin-top: 120px; }
+.jg-schritt-h { display: flex; align-items: center; gap: 12px; padding: 0; margin: 0 0 16px; font-size: 18px; font-weight: 600; color: var(--bb-ink); }
+.jg-schritt-n {
+  display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--bb-navy); color: var(--bb-gold); font-size: 14px; font-weight: 700;
+}
+.jg-schritt-p { margin: -6px 0 14px; font-size: 14.5px; line-height: 1.55; color: var(--bb-text); }
+.jg-schritt-p--leise { margin: 12px 0 0; font-size: 13.5px; color: var(--bb-muted); }
+
+/* Monatskalender Mo–Fr */
+.jg-monat { background: #fff; border: 1px solid var(--bb-line); border-radius: 20px; overflow: hidden; }
+.jg-monat-body { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; }
+.jg-wt, .jg-woche { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.jg-wt span { font-size: 12.5px; font-weight: 600; color: var(--bb-muted); text-align: center; }
+.jg-tag {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 52px; padding: 6px 4px; border-radius: 14px; cursor: pointer; font-family: var(--font);
+  background: #fff; border: 1px solid var(--bb-line-2); color: var(--bb-ink);
+  transition: border-color .12s ease, background-color .12s ease;
+}
+.jg-tag:hover { border-color: var(--bb-navy); }
+.jg-tag:focus-visible, .jg-zeit:focus-visible { outline: 2px solid var(--bb-gold); outline-offset: 2px; }
+.jg-tag-n { font-size: 18px; font-weight: 700; line-height: 1; }
+.jg-tag-ft { font-size: 10px; font-weight: 600; line-height: 1; color: inherit; }
+.jg-tag--leer { visibility: hidden; }
+.jg-tag--aus, .jg-tag--aus:hover { background: transparent; border-color: transparent; color: #c3c8d2; cursor: not-allowed; }
+.jg-tag--gewaehlt, .jg-tag--gewaehlt:hover { background: var(--bb-navy); border-color: var(--bb-navy); color: #fff; }
+
+/* Uhrzeiten */
+.jg-zeiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.jg-zeit {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 6px; border-radius: 14px; cursor: pointer;
+  font-family: var(--font); font-size: 16px; font-weight: 600; line-height: 1.2; color: var(--bb-ink);
+  background: #fff; border: 1px solid var(--bb-line-2); transition: border-color .12s ease, background-color .12s ease;
+}
+.jg-zeit small { font-size: 11.5px; font-weight: 500; color: var(--bb-muted); }
+.jg-zeit:hover:not(:disabled) { border-color: var(--bb-navy); }
+.jg-zeit.is-aktiv { background: var(--bb-navy); border-color: var(--bb-navy); color: #fff; }
+.jg-zeit.is-aktiv small { color: rgba(255,255,255,0.65); }
+.jg-zeit:disabled { cursor: not-allowed; opacity: .45; }
+.jg-zeit.is-aus { opacity: 1; background: #f4f6fa; border-color: transparent; color: #a3aab8; text-decoration: line-through; }
+
+/* Hinweis, wenn der Wunsch im Kalender belegt ist */
+.jg-hinweis { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 16px; padding: 16px 18px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; }
+.jg-hinweis b { font-weight: 600; }
+.jg-hinweis .bb-btn { margin-top: 6px; background: #fff; }
+.jg-hinweis--belegt { background: #fdf3dc; color: #6b4600; }
+
+/* Formular */
+.jg-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+.jg-feld--breit { grid-column: 1 / -1; }
+.jg-feld label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--bb-ink); }
+.jg-feld label small { margin-left: 4px; font-size: 12.5px; font-weight: 500; color: var(--bb-muted); }
+.jg-feld input, .jg-feld textarea {
+  width: 100%; min-height: 50px; padding: 13px 16px; border: 1px solid var(--bb-line-2); border-radius: 12px;
+  font-family: var(--font); font-size: 15.5px; color: var(--bb-ink); background: #fff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.jg-feld textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+.jg-feld input::placeholder, .jg-feld textarea::placeholder { color: var(--bb-muted); opacity: .8; }
+.jg-feld input:focus, .jg-feld textarea:focus { outline: none; border-color: var(--bb-gold); box-shadow: 0 0 0 3px rgba(239,165,0,0.22); }
+.jg-check { margin-top: 18px; }
+
+/* Absenden: Zusammenfassung + Button */
+.jg-absenden {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px;
+  padding: 18px 20px; border-radius: 18px; background: #f1f3f8;
+}
+.jg-absenden-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.jg-absenden-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--bb-hl); }
+.jg-absenden-wert { font-size: 16.5px; font-weight: 600; color: var(--bb-ink); }
+.jg-absenden-wert.is-leer { font-weight: 500; font-style: italic; color: var(--bb-muted); }
+.jg-absenden .tb-err { flex-basis: 100%; margin: 0; }
+.jg-absenden .tb-err a { color: inherit; }
+.jg-fein { margin: -14px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--bb-muted); }
+
+/* Bestätigung */
+.jg-erfolg { padding: 56px 32px; }
+.jg-erfolg .tb-recap div { display: flex; gap: 6px; }
 
 /* Tablet: Details über dem Kalender, Schritte nebeneinander */
 @media (max-width: 980px) {
@@ -135,9 +209,8 @@
   .jg-details { padding: 32px 28px; }
   .jg-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .jg-help { margin-top: 0; }
-  .jg-cal-frame { height: 960px; }
 }
-/* Handy: alles untereinander, Kalender etwas höher (Bookings stapelt dort Kalender und Uhrzeiten) */
+/* Handy: alles untereinander */
 @media (max-width: 640px) {
   .jg-container { padding: 0 12px; }
   .jg-book { border-radius: 22px; }
@@ -145,7 +218,16 @@
   .jg-steps { grid-template-columns: 1fr; }
   .jg-cal-bar { padding: 0 16px; }
   .jg-cal-dots { display: none; }
-  .jg-cal-frame { height: 1080px; }
+  .jg-wunsch { padding: 24px 16px 26px; gap: 26px; }
+  .jg-monat-body { padding: 12px 10px 12px; gap: 6px; }
+  .jg-wt, .jg-woche { gap: 6px; }
+  .jg-tag { min-height: 46px; border-radius: 12px; }
+  .jg-tag-n { font-size: 16px; }
+  .jg-tag-ft { font-size: 8.5px; }
+  .jg-zeiten { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jg-felder { grid-template-columns: 1fr; }
+  .jg-absenden .bb-btn { width: 100%; }
+  .jg-erfolg { padding: 40px 18px; }
 }
 
 /* Langes Wort in der Überschrift: weiches Trennzeichen zulassen

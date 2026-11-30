@@ -284,6 +284,46 @@ Stellenanzeige einfügen und bekommen eine ehrliche Reaktion aus Sicht der Perso
 
 ---
 
+## 7. Vertriebscockpit (intern)
+
+Arbeitswerkzeug fürs NEST-Team unter **`/vertriebscockpit`**: Umsatz gegen Ziel, fünf
+Kennzahlen, Gesprächs-Pipeline (offen → eingeladen → gebucht → geführt), Gruppen A/B/C und
+die Partnerliste mit Detail-Panel. Alles wird beim Verlassen eines Feldes gespeichert und ist
+für das ganze Team sofort sichtbar. Export als CSV (öffnet in Excel).
+
+- **Zugang:** Team-Passwort in der Vercel-Umgebungsvariable **`VERTRIEB_PASSWORT`**
+  (mind. 8 Zeichen), danach neu deployen. Ohne die Variable bleibt die Seite gesperrt.
+  Nach dem Login gilt ein signiertes Cookie 14 Tage. **Passwort ändern meldet alle ab.**
+  Die Seite ist nirgends verlinkt, `noindex` und nicht einbettbar; ohne Login liefert weder
+  die Seite noch `/api/vertrieb` Daten. 10 Login-Versuche pro IP in 10 Minuten.
+  Braucht außerdem `SUPABASE_SERVICE_ROLE_KEY` (ist für Cron/Passwort-Reset ohnehin gesetzt).
+- **Firmenliste kommt aus dem Bewerbungstool:** Das Cockpit liest die Tabelle
+  `bewerb_state` (Schlüssel `companies_base` = Basisdatensatz, `companies` = Änderungen und
+  selbst angelegte Firmen) mit derselben Logik wie das Bewerbungstool und schreibt dort nie.
+  **Neue Unternehmen im Bewerbungstool erscheinen automatisch** (Abgleich jede Minute und beim
+  Zurückkehren in den Tab). Kontaktperson, E-Mail und Ort zeigt das Panel aus dem
+  Bewerbungstool an; den Standort leitet es aus dem Ort ab, solange keiner gesetzt ist.
+- **Vertriebsdaten:** Tabelle `vertrieb_partner` (ein Eintrag je Firmenname), Ziele und Preise
+  in `vertrieb_einstellungen` (Schlüssel `ziele`, im Cockpit über „Ziele" änderbar).
+  Einrichtung: `supabase/vertrieb.sql`. Zugriff nur über die Service-Role, `anon` und
+  `authenticated` haben keine Rechte.
+- **Nur im Cockpit:** Einträge ohne passendes Unternehmen im Bewerbungstool sind markiert.
+  Im Panel lassen sie sich mit einem Unternehmen aus dem Bewerbungstool verknüpfen
+  (überträgt die Vertriebsdaten) oder entfernen. „Zuordnung korrigieren" verschiebt Daten
+  auch zwischen zwei Unternehmen aus dem Bewerbungstool.
+- **Wichtig, weil dieses Repository öffentlich ist:** Partnernamen, Beiträge und Zielwerte
+  stehen ausschließlich in Supabase, nicht im Code.
+- **Basisdatensatz aktualisieren:** Ändert sich `api/_companies.js` im Bewerbungstool-Repository
+  (nicht über die Oberfläche, sondern im Code), muss `companies_base` in `bewerb_state` neu
+  befüllt werden (Felder `name`, `kontakt`, `email`, `ort`). Über die Oberfläche des
+  Bewerbungstools angelegte Firmen brauchen das nicht.
+- **Technik:** `app/vertriebscockpit/` (Seite, Login, Oberfläche), `app/api/vertrieb/`
+  (Daten, Login/Logout, Verknüpfen, Ziele), `lib/vertrieb.js` (Zugang, Abgleich, Prüfung),
+  `lib/vertriebOptionen.js` (Auswahlwerte, Gruppen- und Preisstufen-Regeln),
+  `public/assets/vertrieb.css`.
+
+---
+
 ## Projektstruktur
 
 ```

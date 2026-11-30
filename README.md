@@ -298,8 +298,10 @@ für das ganze Team sofort sichtbar. Export als CSV (öffnet in Excel).
   die Seite noch `/api/vertrieb` Daten. 10 Login-Versuche pro IP in 10 Minuten.
   Braucht außerdem `SUPABASE_SERVICE_ROLE_KEY` (ist für Cron/Passwort-Reset ohnehin gesetzt).
 - **Firmenliste kommt aus dem Bewerbungstool:** Das Cockpit liest die Tabelle
-  `bewerb_state` (Schlüssel `companies_base` = Basisdatensatz, `companies` = Änderungen und
-  selbst angelegte Firmen) mit derselben Logik wie das Bewerbungstool und schreibt dort nie.
+  `bewerb_state` (Schlüssel `companies_base` = Basisdatensatz, `companies` = Änderungen,
+  selbst angelegte Firmen und Löschliste `deleted`) mit derselben Logik wie das
+  Bewerbungstool und schreibt dort nie. Umbenennungen zeigt es mit dem neuen Namen an,
+  die Vertriebsdaten hängen weiter am ursprünglichen Namen (wie `_key` im Bewerbungstool).
   **Neue Unternehmen im Bewerbungstool erscheinen automatisch** (Abgleich jede Minute und beim
   Zurückkehren in den Tab). Kontaktperson, E-Mail und Ort zeigt das Panel aus dem
   Bewerbungstool an; den Standort leitet es aus dem Ort ab, solange keiner gesetzt ist.
@@ -315,10 +317,9 @@ für das ganze Team sofort sichtbar. Export als CSV (öffnet in Excel).
   Vertriebsdaten von einem Unternehmen auf ein anderes.
 - **Wichtig, weil dieses Repository öffentlich ist:** Partnernamen, Beiträge und Zielwerte
   stehen ausschließlich in Supabase, nicht im Code.
-- **Basisdatensatz aktualisieren:** Ändert sich `api/_companies.js` im Bewerbungstool-Repository
-  (nicht über die Oberfläche, sondern im Code), muss `companies_base` in `bewerb_state` neu
-  befüllt werden (Felder `name`, `kontakt`, `email`, `ort`). Über die Oberfläche des
-  Bewerbungstools angelegte Firmen brauchen das nicht.
+- **Basisdatensatz:** Das Bewerbungstool (Branch `main`, `api/companies.js`) schreibt seinen
+  Basisdatensatz selbst nach `companies_base` (Felder `name`, `kontakt`, `email`, `ort`),
+  sobald er sich im Code ändert und jemand das Bewerbungstool öffnet.
 - **Technik:** `app/vertriebscockpit/` (Seite, Login, Oberfläche), `app/api/vertrieb/`
   (Daten, Login/Logout, Verknüpfen, Ziele), `lib/vertrieb.js` (Zugang, Abgleich, Prüfung),
   `lib/vertriebOptionen.js` (Auswahlwerte, Gruppen- und Preisstufen-Regeln),

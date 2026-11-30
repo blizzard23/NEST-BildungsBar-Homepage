@@ -301,14 +301,14 @@ export default function Cockpit() {
       if (f.herkunft === "partner" && !(zahl(p.beitrag) > 0)) return false;
       if (f.herkunft === "ohne" && p.hatDaten) return false;
       if (q) {
-        const heu = [p.firma, p.bt?.kontakt, p.bt?.email, p.bt?.ort, p.ansprech, p.branche, p.notiz, p.naechster_schritt, p.budget]
+        const heu = [p.name, p.firma, p.bt?.kontakt, p.bt?.email, p.bt?.ort, p.ansprech, p.branche, p.notiz, p.naechster_schritt, p.budget]
           .join(" ")
           .toLowerCase();
         if (!heu.includes(q)) return false;
       }
       return true;
     });
-    const name = (a, b) => a.firma.localeCompare(b.firma, "de", { sensitivity: "base" });
+    const name = (a, b) => (a.name || a.firma).localeCompare(b.name || b.firma, "de", { sensitivity: "base" });
     const sortierer = {
       name,
       beitrag: (a, b) => zahl(b.beitrag) - zahl(a.beitrag) || name(a, b),
@@ -337,7 +337,7 @@ export default function Cockpit() {
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const zeilen = liste.map((p) => [
-      p.firma, `${p.gruppe} ${GRUPPEN[p.gruppe]}`, p.status || "", p.stufe,
+      p.name || p.firma, `${p.gruppe} ${GRUPPEN[p.gruppe]}`, p.status || "", p.stufe,
       p.beitrag !== null && p.beitrag !== undefined ? de(p.beitrag, 2) : "", p.ws26 ?? "", p.gespraechEff,
       p.ws27 ?? "", p.paket || "", p.gutscheinEff, p.zusatz ?? "", p.stadtEff || "", p.branche || "",
       p.ansprech || "", p.bt?.kontakt || "", p.bt?.email || "", p.budget || "", p.naechster_schritt || "",
@@ -647,7 +647,7 @@ export default function Cockpit() {
                 <li key={p.firma}>
                   <button type="button" className="vc-mkarte" onClick={() => setOffen(p.firma)}>
                     <span className="vc-mkarte-kopf">
-                      <b>{p.firma}</b>
+                      <b>{p.name || p.firma}</b>
                       {Ic.pfeil}
                     </span>
                     <Meta p={p} />
@@ -734,7 +734,7 @@ function Meta({ p }) {
 function Zeile({ p, speichern, oeffnen, aktiv }) {
   const s = (feld) => (wert) => speichern(p.firma, feld, wert);
   const zahlS = (feld) => (wert) => speichern(p.firma, feld, wert === "" ? null : Number(String(wert).replace(",", ".")));
-  const n = p.firma;
+  const n = p.name || p.firma;
   return (
     <tr className={aktiv ? "is-aktiv" : undefined}>
       <td className="vc-name">
@@ -831,7 +831,8 @@ function Panel({ p, ziele, speichern, schliessen, firmen, neuLaden, setStatus, s
       if (!res.ok) throw new Error(j.error || "Übertragen fehlgeschlagen");
       await neuLaden();
       setOffen(ziel);
-      setStatus({ text: `Daten auf „${ziel}" übertragen`, art: "ok" });
+      const zielName = firmen.find((f) => f.firma === ziel)?.name || ziel;
+      setStatus({ text: `Daten auf „${zielName}" übertragen`, art: "ok" });
     } catch (err) {
       setStatus({ text: err.message, art: "fehler" });
     }
@@ -845,14 +846,14 @@ function Panel({ p, ziele, speichern, schliessen, firmen, neuLaden, setStatus, s
         {freie.length ? (
           <optgroup label={MIT_DATEN_KEINE}>
             {freie.map((f) => (
-              <option key={f.firma}>{f.firma}</option>
+              <option key={f.firma} value={f.firma}>{f.name || f.firma}</option>
             ))}
           </optgroup>
         ) : null}
         {belegte.length ? (
           <optgroup label="Mit Vertriebsdaten (nur leere Felder werden ergänzt)">
             {belegte.map((f) => (
-              <option key={f.firma}>{f.firma}</option>
+              <option key={f.firma} value={f.firma}>{f.name || f.firma}</option>
             ))}
           </optgroup>
         ) : null}
@@ -869,7 +870,7 @@ function Panel({ p, ziele, speichern, schliessen, firmen, neuLaden, setStatus, s
       <aside className="vc-panel" role="dialog" aria-modal="true" aria-labelledby="vc-panel-titel">
         <div className="vc-panel-kopf">
           <div>
-            <h2 id="vc-panel-titel">{p.firma}</h2>
+            <h2 id="vc-panel-titel">{p.name || p.firma}</h2>
             <div className="vc-panel-marken">
               <GruppeMarke g={p.gruppe} />
               <span className="vc-stufe-text">{p.stufe}</span>

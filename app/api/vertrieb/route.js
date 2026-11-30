@@ -35,7 +35,8 @@ export async function GET(req) {
     const zeilen = new Map(partner.data.map((p) => [p.firma, p]));
     const firmen = [];
     for (const [firma, info] of bt.firmen) {
-      firmen.push({ ...(zeilen.get(firma) || {}), firma, bt: info, hatDaten: zeilen.has(firma) });
+      // firma = Schlüssel (ursprünglicher Name), name = aktueller Name im Bewerbungstool
+      firmen.push({ ...(zeilen.get(firma) || {}), firma, name: info.name, bt: info, hatDaten: zeilen.has(firma) });
     }
 
     return antwort({

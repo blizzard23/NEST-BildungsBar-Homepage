@@ -307,10 +307,12 @@ für das ganze Team sofort sichtbar. Export als CSV (öffnet in Excel).
   in `vertrieb_einstellungen` (Schlüssel `ziele`, im Cockpit über „Ziele" änderbar).
   Einrichtung: `supabase/vertrieb.sql`. Zugriff nur über die Service-Role, `anon` und
   `authenticated` haben keine Rechte.
-- **Nur im Cockpit:** Einträge ohne passendes Unternehmen im Bewerbungstool sind markiert.
-  Im Panel lassen sie sich mit einem Unternehmen aus dem Bewerbungstool verknüpfen
-  (überträgt die Vertriebsdaten) oder entfernen. „Zuordnung korrigieren" verschiebt Daten
-  auch zwischen zwei Unternehmen aus dem Bewerbungstool.
+- **Nur was live im Bewerbungstool steht:** Liste, Kennzahlen und Export enthalten
+  ausschließlich Unternehmen, die aktuell im Bewerbungstool stehen. Wird dort ein Unternehmen
+  entfernt, verschwindet es auch hier. Seine Vertriebsdaten bleiben in `vertrieb_partner`
+  liegen (unsichtbar, nicht mitgezählt) und sind automatisch wieder da, wenn das Unternehmen
+  unter genau diesem Namen erneut angelegt wird. „Zuordnung korrigieren" im Panel überträgt
+  Vertriebsdaten von einem Unternehmen auf ein anderes.
 - **Wichtig, weil dieses Repository öffentlich ist:** Partnernamen, Beiträge und Zielwerte
   stehen ausschließlich in Supabase, nicht im Code.
 - **Basisdatensatz aktualisieren:** Ändert sich `api/_companies.js` im Bewerbungstool-Repository

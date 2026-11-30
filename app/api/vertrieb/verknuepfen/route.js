@@ -1,9 +1,9 @@
 import { antwort, bewerbungstoolFirmen, datenbank, wache } from "@/lib/vertrieb";
 import { FELDER } from "@/lib/vertriebOptionen";
 
-/* Überträgt die Vertriebsdaten von einem Eintrag auf ein Unternehmen aus dem
-   Bewerbungstool, z. B. wenn es dort unter anderem Namen angelegt wurde.
-   Hat das Ziel schon Daten, werden nur leere Felder ergänzt. */
+/* „Zuordnung korrigieren": überträgt die Vertriebsdaten von einem Unternehmen
+   aus dem Bewerbungstool auf ein anderes. Hat das Ziel schon Daten, werden nur
+   leere Felder ergänzt. */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,9 @@ export async function POST(req) {
   const db = datenbank();
   try {
     const bt = await bewerbungstoolFirmen(db);
-    if (!bt.firmen.has(nach)) return antwort({ error: "Das Ziel gibt es im Bewerbungstool nicht." }, 404);
+    if (!bt.firmen.has(von) || !bt.firmen.has(nach)) {
+      return antwort({ error: "Beide Unternehmen müssen im Bewerbungstool stehen." }, 404);
+    }
 
     const { data: zeilen, error } = await db.from("vertrieb_partner").select("*").in("firma", [von, nach]);
     if (error) throw error;

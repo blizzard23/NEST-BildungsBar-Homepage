@@ -1,9 +1,13 @@
 import { antwort, bewerbungstoolFirmen, datenbank, feldWert, wache, ZIELE_STANDARD } from "@/lib/vertrieb";
 
 /* Vertriebscockpit-Daten (nur mit Login).
-   GET    Firmenliste aus dem Bewerbungstool + Vertriebsdaten + Ziele
+   GET    Firmenliste live aus dem Bewerbungstool + Vertriebsdaten + Ziele
    PATCH  { firma, feld, wert }  ändert genau ein Feld (legt die Zeile bei Bedarf an)
-   DELETE ?firma=…               entfernt ein Unternehmen, das es nur im Cockpit gibt */
+
+   Es erscheinen nur Unternehmen, die aktuell im Bewerbungstool stehen. Vertriebsdaten
+   zu entfernten Unternehmen bleiben in vertrieb_partner liegen, werden aber nicht
+   angezeigt und nicht mitgezählt. Wird ein Unternehmen mit genau diesem Namen wieder
+   im Bewerbungstool angelegt, sind seine Daten automatisch wieder da. */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -33,9 +37,6 @@ export async function GET(req) {
     for (const [firma, info] of bt.firmen) {
       firmen.push({ ...(zeilen.get(firma) || {}), firma, bt: info, hatDaten: zeilen.has(firma) });
     }
-    for (const p of partner.data) {
-      if (!bt.firmen.has(p.firma)) firmen.push({ ...p, bt: null, hatDaten: true });
-    }
 
     return antwort({
       firmen,
@@ -49,14 +50,6 @@ export async function GET(req) {
   } catch (err) {
     return fehler(err, "Die Daten konnten nicht geladen werden.");
   }
-}
-
-async function firmaBekannt(db, firma) {
-  const bt = await bewerbungstoolFirmen(db);
-  if (bt.firmen.has(firma)) return { bekannt: true, imBewerbungstool: true };
-  const { data, error } = await db.from("vertrieb_partner").select("firma").eq("firma", firma).maybeSingle();
-  if (error) throw error;
-  return { bekannt: Boolean(data), imBewerbungstool: false };
 }
 
 export async function PATCH(req) {
@@ -75,8 +68,8 @@ export async function PATCH(req) {
 
   const db = datenbank();
   try {
-    const { bekannt } = await firmaBekannt(db, firma);
-    if (!bekannt) return antwort({ error: "Dieses Unternehmen gibt es nicht (mehr)." }, 404);
+    const bt = await bewerbungstoolFirmen(db);
+    if (!bt.firmen.has(firma)) return antwort({ error: "Dieses Unternehmen steht nicht (mehr) im Bewerbungstool." }, 404);
 
     // Upsert mit nur einer Spalte: Andere Felder bleiben unangetastet, auch
     // wenn gleichzeitig jemand anderes am selben Unternehmen arbeitet.
@@ -89,26 +82,5 @@ export async function PATCH(req) {
     return antwort({ ok: true, zeile: data });
   } catch (err) {
     return fehler(err, "Nicht gespeichert.");
-  }
-}
-
-export async function DELETE(req) {
-  const gesperrt = wache(req);
-  if (gesperrt) return gesperrt;
-
-  const firma = (new URL(req.url).searchParams.get("firma") || "").trim();
-  if (!firma) return antwort({ error: "Unternehmen fehlt" }, 400);
-
-  const db = datenbank();
-  try {
-    const { imBewerbungstool } = await firmaBekannt(db, firma);
-    if (imBewerbungstool) {
-      return antwort({ error: "Unternehmen aus dem Bewerbungstool werden dort verwaltet." }, 409);
-    }
-    const { error } = await db.from("vertrieb_partner").delete().eq("firma", firma);
-    if (error) throw error;
-    return antwort({ ok: true });
-  } catch (err) {
-    return fehler(err, "Löschen fehlgeschlagen.");
   }
 }

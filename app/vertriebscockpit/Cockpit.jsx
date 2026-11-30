@@ -283,8 +283,6 @@ export default function Cockpit() {
       beitragMonat: summe("beitrag"),
       partner: firmen.filter((p) => zahl(p.beitrag) > 0).length,
       ohneDaten: firmen.filter((p) => !p.hatDaten).length,
-      nurCockpit: firmen.filter((p) => !p.bt).length,
-      ausBt: firmen.filter((p) => p.bt).length,
     };
   }, [firmen]);
 
@@ -302,7 +300,6 @@ export default function Cockpit() {
       if (f.paket && (f.paket === "-" ? p.paket : p.paket !== f.paket)) return false;
       if (f.herkunft === "partner" && !(zahl(p.beitrag) > 0)) return false;
       if (f.herkunft === "ohne" && p.hatDaten) return false;
-      if (f.herkunft === "cockpit" && p.bt) return false;
       if (q) {
         const heu = [p.firma, p.bt?.kontakt, p.bt?.email, p.bt?.ort, p.ansprech, p.branche, p.notiz, p.naechster_schritt, p.budget]
           .join(" ")
@@ -333,7 +330,7 @@ export default function Cockpit() {
       "Unternehmen", "Gruppe", "Status", "Preisstufe", "Beitrag mtl. (€)", `Workshops ${ziele.vorjahr}`, "Jahresgespräch",
       `Workshops ${ziele.jahr}`, "Paket", "Gutschein Explore", "Zusatzplätze Explore", "Standort", "Branche",
       "Ansprechperson Vertrieb", "Kontakt Bewerbungstool", "E-Mail Bewerbungstool", "Budget und Entscheider",
-      "Nächster Schritt", "Notiz", "Im Bewerbungstool",
+      "Nächster Schritt", "Notiz",
     ];
     const zelle = (v) => {
       const s = v === null || v === undefined ? "" : String(v);
@@ -344,7 +341,7 @@ export default function Cockpit() {
       p.beitrag !== null && p.beitrag !== undefined ? de(p.beitrag, 2) : "", p.ws26 ?? "", p.gespraechEff,
       p.ws27 ?? "", p.paket || "", p.gutscheinEff, p.zusatz ?? "", p.stadtEff || "", p.branche || "",
       p.ansprech || "", p.bt?.kontakt || "", p.bt?.email || "", p.budget || "", p.naechster_schritt || "",
-      p.notiz || "", p.bt ? "ja" : "nein",
+      p.notiz || "",
     ]);
     const csv = "﻿" + [kopf, ...zeilen].map((z) => z.map(zelle).join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -389,7 +386,6 @@ export default function Cockpit() {
     { id: "zusatz", label: "NEST Explore Zusatzplätze", wert: k.zusatz, ziel: ziele.zusatz },
   ];
   const aktuell = offen ? firmen.find((p) => p.firma === offen) : null;
-  const btFirmen = firmen.filter((p) => p.bt);
 
   return (
     <main className="vc">
@@ -401,8 +397,7 @@ export default function Cockpit() {
               <span className="vc-eyebrow">Intern · Vertrieb</span>
               <h1>Vertriebscockpit {ziele.jahr}</h1>
               <p className="vc-unter">
-                {k.ausBt} Unternehmen aus dem Bewerbungstool
-                {k.nurCockpit ? ` · ${k.nurCockpit} nur im Cockpit` : ""} · {k.partner} mit Partnerbeitrag (
+                {firmen.length} Unternehmen live aus dem Bewerbungstool · {k.partner} mit Partnerbeitrag (
                 {de(k.beitragMonat, 2)} € im Monat)
               </p>
             </div>
@@ -546,7 +541,6 @@ export default function Cockpit() {
             <option value="">Alle Unternehmen</option>
             <option value="partner">Mit Partnerbeitrag</option>
             <option value="ohne">{MIT_DATEN_KEINE} ({k.ohneDaten})</option>
-            <option value="cockpit">Nur im Cockpit ({k.nurCockpit})</option>
           </select>
           <select value={filter.status} onChange={(e) => setF({ status: e.target.value })} aria-label="Status">
             <option value="">Alle Status</option>
@@ -697,7 +691,7 @@ export default function Cockpit() {
           ziele={ziele}
           speichern={speichern}
           schliessen={panelZu}
-          btFirmen={btFirmen}
+          firmen={firmen}
           neuLaden={laden}
           setStatus={setStatus}
           setOffen={setOffen}
@@ -733,7 +727,6 @@ function Meta({ p }) {
         <em>noch keine Vertriebsdaten</em>
       )}
       {p.stadtEff ? <> · {p.stadtEff}</> : null}
-      {!p.bt ? <span className="vc-marke-cockpit">Nur im Cockpit</span> : null}
     </span>
   );
 }
@@ -796,11 +789,10 @@ function Zeile({ p, speichern, oeffnen, aktiv }) {
 }
 
 /* ---------- Seitenpanel mit allen Feldern ---------- */
-function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus, setOffen }) {
+function Panel({ p, ziele, speichern, schliessen, firmen, neuLaden, setStatus, setOffen }) {
   const zuRef = useRef(null);
   const vorherFokus = useRef(null);
   const [ziel, setZiel] = useState("");
-  const [loeschenScharf, setLoeschenScharf] = useState(false);
   const [arbeitet, setArbeitet] = useState(false);
 
   useEffect(() => {
@@ -818,12 +810,11 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
 
   useEffect(() => {
     setZiel("");
-    setLoeschenScharf(false);
   }, [p.firma]);
 
   const s = (feld) => (wert) => speichern(p.firma, feld, wert);
   const zahlS = (feld) => (wert) => speichern(p.firma, feld, wert === "" ? null : Number(String(wert).replace(",", ".")));
-  const kandidaten = btFirmen.filter((f) => f.firma !== p.firma);
+  const kandidaten = firmen.filter((f) => f.firma !== p.firma);
   const freie = kandidaten.filter((f) => !f.hatDaten);
   const belegte = kandidaten.filter((f) => f.hatDaten);
 
@@ -837,30 +828,14 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
         body: JSON.stringify({ von: p.firma, nach: ziel }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || "Verknüpfen fehlgeschlagen");
+      if (!res.ok) throw new Error(j.error || "Übertragen fehlgeschlagen");
       await neuLaden();
       setOffen(ziel);
-      setStatus({ text: `Mit „${ziel}" verknüpft`, art: "ok" });
+      setStatus({ text: `Daten auf „${ziel}" übertragen`, art: "ok" });
     } catch (err) {
       setStatus({ text: err.message, art: "fehler" });
     }
     setArbeitet(false);
-  }
-
-  async function entfernen() {
-    if (!loeschenScharf) return setLoeschenScharf(true);
-    setArbeitet(true);
-    try {
-      const res = await fetch(`/api/vertrieb?firma=${encodeURIComponent(p.firma)}`, { method: "DELETE" });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || "Löschen fehlgeschlagen");
-      schliessen();
-      await neuLaden();
-      setStatus({ text: "Aus dem Cockpit entfernt", art: "ok" });
-    } catch (err) {
-      setStatus({ text: err.message, art: "fehler" });
-      setArbeitet(false);
-    }
   }
 
   const zielAuswahl = (
@@ -883,7 +858,7 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
         ) : null}
       </select>
       <button type="button" className="vc-btn vc-btn--ink vc-btn--sm" disabled={!ziel || arbeitet} onClick={verknuepfen}>
-        {p.bt ? "Daten übertragen" : "Verknüpfen"}
+        Daten übertragen
       </button>
     </div>
   );
@@ -898,11 +873,7 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
             <div className="vc-panel-marken">
               <GruppeMarke g={p.gruppe} />
               <span className="vc-stufe-text">{p.stufe}</span>
-              {p.bt ? (
-                <span className="vc-quelle">{p.bt.eigen ? "Im Bewerbungstool angelegt" : "Aus dem Bewerbungstool"}</span>
-              ) : (
-                <span className="vc-marke-cockpit">Nur im Cockpit</span>
-              )}
+              <span className="vc-quelle">{p.bt.eigen ? "Im Bewerbungstool angelegt" : "Aus dem Bewerbungstool"}</span>
             </div>
           </div>
           <button type="button" ref={zuRef} className="vc-zu" onClick={schliessen} aria-label="Schließen">
@@ -911,35 +882,24 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
         </div>
 
         <div className="vc-panel-inhalt">
-          {p.bt ? (
-            <section className="vc-abschnitt">
-              <h3>Kontakt im Bewerbungstool</h3>
-              <dl className="vc-fakten">
-                <div>
-                  <dt>Ansprechperson</dt>
-                  <dd>{p.bt.kontakt || "–"}</dd>
-                </div>
-                <div>
-                  <dt>E-Mail</dt>
-                  <dd>{p.bt.email ? <a href={`mailto:${p.bt.email}`}>{p.bt.email}</a> : "–"}</dd>
-                </div>
-                <div>
-                  <dt>Ort</dt>
-                  <dd>{p.bt.ort || "–"}</dd>
-                </div>
-              </dl>
-              <p className="vc-klein">Änderungen an diesen Angaben bitte im Bewerbungstool vornehmen.</p>
-            </section>
-          ) : (
-            <section className="vc-abschnitt vc-abschnitt--hinweis">
-              <h3>Nicht im Bewerbungstool</h3>
-              <p className="vc-klein">
-                Dieses Unternehmen gibt es nur im Cockpit. Lege es im Bewerbungstool an oder verknüpfe es mit einem
-                vorhandenen Eintrag, damit Kontaktdaten und Liste zusammenpassen.
-              </p>
-              {zielAuswahl}
-            </section>
-          )}
+          <section className="vc-abschnitt">
+            <h3>Kontakt im Bewerbungstool</h3>
+            <dl className="vc-fakten">
+              <div>
+                <dt>Ansprechperson</dt>
+                <dd>{p.bt.kontakt || "–"}</dd>
+              </div>
+              <div>
+                <dt>E-Mail</dt>
+                <dd>{p.bt.email ? <a href={`mailto:${p.bt.email}`}>{p.bt.email}</a> : "–"}</dd>
+              </div>
+              <div>
+                <dt>Ort</dt>
+                <dd>{p.bt.ort || "–"}</dd>
+              </div>
+            </dl>
+            <p className="vc-klein">Änderungen an diesen Angaben bitte im Bewerbungstool vornehmen.</p>
+          </section>
 
           <section className="vc-abschnitt">
             <h3>Partnerschaft</h3>
@@ -1053,7 +1013,7 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
               Zuletzt geändert: {p.hatDaten ? zeitpunkt(p.geaendert_am) : "noch nie"}. Alles wird beim Verlassen eines
               Feldes gespeichert.
             </p>
-            {p.bt && p.hatDaten ? (
+            {p.hatDaten ? (
               <details className="vc-details">
                 <summary>Zuordnung korrigieren</summary>
                 <p className="vc-klein">
@@ -1061,11 +1021,6 @@ function Panel({ p, ziele, speichern, schliessen, btFirmen, neuLaden, setStatus,
                 </p>
                 {zielAuswahl}
               </details>
-            ) : null}
-            {!p.bt ? (
-              <button type="button" className="vc-btn vc-btn--gefahr vc-btn--sm" onClick={entfernen} disabled={arbeitet}>
-                {loeschenScharf ? "Wirklich entfernen?" : "Aus dem Cockpit entfernen"}
-              </button>
             ) : null}
           </section>
         </div>

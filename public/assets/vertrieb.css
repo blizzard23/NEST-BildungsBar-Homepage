@@ -52,8 +52,6 @@ body.vc-panel-offen { overflow: hidden; }
 .vc-btn--navy:hover { border-color: var(--bb-gold, #EFA500); color: var(--bb-gold, #EFA500); }
 .vc-btn--rand { background: #fff; color: var(--bb-navy, #0F2145); border-color: #d3d9e3; }
 .vc-btn--rand:hover { border-color: var(--bb-navy, #0F2145); }
-.vc-btn--gefahr { background: transparent; color: #a8344b; border-color: rgba(168,52,75,0.45); }
-.vc-btn--gefahr:hover { background: #a8344b; color: #fff; border-color: #a8344b; }
 .vc-btn--nurIcon { width: 40px; padding: 0; }
 .vc-btn[disabled] { opacity: .5; cursor: not-allowed; }
 .vc :focus-visible, .vc-login :focus-visible, .vc-dialog :focus-visible { outline: 2px solid var(--bb-gold, #EFA500); outline-offset: 2px; }
@@ -218,8 +216,6 @@ body.vc-panel-offen { overflow: hidden; }
 .vc-name-unten { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; }
 .vc-meta { font-size: 12.5px; line-height: 1.4; color: var(--vc-muted); }
 .vc-meta em { font-style: normal; color: #a3abbd; }
-.vc-marke-cockpit { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 9999px; background: #fdecef; color: var(--vc-bad); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
-.vc-panel-marken .vc-marke-cockpit { margin-left: 0; font-size: 12px; }
 
 /* leise Eingabefelder in der Tabelle */
 .vc-tabelle select, .vc-tabelle input {
@@ -286,8 +282,6 @@ body.vc-panel-offen { overflow: hidden; }
 
 .vc-abschnitt { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; border-bottom: 1px solid #eef0f4; }
 .vc-abschnitt h3 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--vc-muted); }
-.vc-abschnitt--hinweis { margin-top: 16px; padding: 16px; background: #fff8e6; border: 1px solid #f3dca2; border-radius: 16px; }
-.vc-abschnitt--hinweis h3 { color: var(--vc-hl); }
 .vc-abschnitt--leise { border-bottom: 0; align-items: flex-start; }
 .vc-klein { margin: 0; font-size: 13px; line-height: 1.5; color: var(--vc-muted); }
 

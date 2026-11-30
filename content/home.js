@@ -117,36 +117,36 @@ const html = `
         <a class="bb-btn bb-btn--light" href="/berufswelt">Zur Berufswelt</a>
       </div>
       <!-- Berufsfelder als Kacheln (Vorlage: Webflow „Browse lesson topics") -->
-      <div class="bb-fields">
-        <a class="bb-field bb-field--coral" href="/berufswelt?feld=Gesundheitswesen">
-          <span class="bb-field__orb">${IC.heart}</span>
-          <span class="bb-field__name">Gesundheit</span>
-          <span class="bb-field__count">15 Berufe</span>
+      <div class="bb-ftiles">
+        <a class="bb-ftile bb-ftile--coral" href="/berufswelt?feld=Gesundheitswesen">
+          <span class="bb-ftile__orb">${IC.heart}</span>
+          <span class="bb-ftile__name">Gesundheit</span>
+          <span class="bb-ftile__count">15 Berufe</span>
         </a>
-        <a class="bb-field bb-field--gold" href="/berufswelt?feld=Handwerk">
-          <span class="bb-field__orb">${IC.tool}</span>
-          <span class="bb-field__name">Handwerk</span>
-          <span class="bb-field__count">32 Berufe</span>
+        <a class="bb-ftile bb-ftile--gold" href="/berufswelt?feld=Handwerk">
+          <span class="bb-ftile__orb">${IC.tool}</span>
+          <span class="bb-ftile__name">Handwerk</span>
+          <span class="bb-ftile__count">32 Berufe</span>
         </a>
-        <a class="bb-field bb-field--pink" href="/berufswelt?feld=Sozialer%20Bereich">
-          <span class="bb-field__orb">${IC.people}</span>
-          <span class="bb-field__name">Soziales</span>
-          <span class="bb-field__count">8 Berufe</span>
+        <a class="bb-ftile bb-ftile--pink" href="/berufswelt?feld=Sozialer%20Bereich">
+          <span class="bb-ftile__orb">${IC.people}</span>
+          <span class="bb-ftile__name">Soziales</span>
+          <span class="bb-ftile__count">8 Berufe</span>
         </a>
-        <a class="bb-field bb-field--blue" href="/berufswelt?feld=Technische%20Berufe">
-          <span class="bb-field__orb">${IC.monitor}</span>
-          <span class="bb-field__name">Technik &amp; IT</span>
-          <span class="bb-field__count">54 Berufe</span>
+        <a class="bb-ftile bb-ftile--blue" href="/berufswelt?feld=Technische%20Berufe">
+          <span class="bb-ftile__orb">${IC.monitor}</span>
+          <span class="bb-ftile__name">Technik &amp; IT</span>
+          <span class="bb-ftile__count">54 Berufe</span>
         </a>
-        <a class="bb-field bb-field--green" href="/berufswelt?feld=Verkauf%20und%20Vertrieb">
-          <span class="bb-field__orb">${IC.bag}</span>
-          <span class="bb-field__name">Verkauf &amp; Vertrieb</span>
-          <span class="bb-field__count">12 Berufe</span>
+        <a class="bb-ftile bb-ftile--green" href="/berufswelt?feld=Verkauf%20und%20Vertrieb">
+          <span class="bb-ftile__orb">${IC.bag}</span>
+          <span class="bb-ftile__name">Verkauf &amp; Vertrieb</span>
+          <span class="bb-ftile__count">12 Berufe</span>
         </a>
-        <a class="bb-field bb-field--violet" href="/berufswelt?feld=Wirtschaft%20%26%20Verwaltung">
-          <span class="bb-field__orb">${IC.briefcase}</span>
-          <span class="bb-field__name">Wirtschaft &amp; Verwaltung</span>
-          <span class="bb-field__count">33 Berufe</span>
+        <a class="bb-ftile bb-ftile--violet" href="/berufswelt?feld=Wirtschaft%20%26%20Verwaltung">
+          <span class="bb-ftile__orb">${IC.briefcase}</span>
+          <span class="bb-ftile__name">Wirtschaft &amp; Verwaltung</span>
+          <span class="bb-ftile__count">33 Berufe</span>
         </a>
       </div>
       </div>

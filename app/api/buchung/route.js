@@ -56,7 +56,14 @@ export async function POST(req) {
   const BUCHBAR_AB = { Solingen: "2026-10-01", Remscheid: "2026-10-01" };
   // Gesperrte Zeiträume an laufenden Standorten (von/bis einschließlich).
   // Muss zu STANDORTE.gesperrt in public/assets/nest-app.js passen.
-  const GESPERRT = { Essen: [{ von: "2026-09-01", bis: "2026-09-30" }] };
+  const GESPERRT = {
+    Wuppertal: [
+      { von: "2027-01-07", bis: "2027-01-07" },
+      { von: "2027-01-12", bis: "2027-01-12" },
+      { von: "2027-01-19", bis: "2027-01-19" },
+    ],
+    Essen: [{ von: "2026-09-01", bis: "2026-09-30" }],
+  };
   // An ALLEN Standorten gesperrt (Weihnachtspause).
   // Muss zu GESPERRT_ALLE in public/assets/nest-app.js passen.
   const GESPERRT_ALLE = [{ von: "2026-12-24", bis: "2027-01-01" }];

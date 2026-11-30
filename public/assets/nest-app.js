@@ -1881,12 +1881,16 @@ if (!window.STELLEN || !window.STELLEN.length) {
   // Nur EIN Slot: 17:00 Uhr. Beratungstage & Kapazität pro Tag je Standort;
   // buchbarAb sperrt neue Standorte bis zum Start (Solingen/Remscheid ab Okt. 2026).
   // gesperrt sperrt einzelne Zeiträume (von/bis jeweils einschließlich) an einem
-  // laufenden Standort – z. B. Essen im September 2026.
+  // laufenden Standort – z. B. Essen im September 2026 oder einzelne Tage in
+  // Wuppertal. Muss zu GESPERRT in app/api/buchung/route.js passen.
   // tageAb verlegt die Beratungstage ab einem Stichtag (Essen ab Okt. 2026 auf
   // Montag) – Einträge aufsteigend nach "ab" sortiert halten.
   var UHRZEIT = "17:00 Uhr";
   var STANDORTE = {
-    "Wuppertal": { tage: [2, 4], kapazitaet: 4 },
+    "Wuppertal": { tage: [2, 4], kapazitaet: 4,
+                   gesperrt: [{ von: "2027-01-07", bis: "2027-01-07" },
+                              { von: "2027-01-12", bis: "2027-01-12" },
+                              { von: "2027-01-19", bis: "2027-01-19" }] },
     "Essen":     { tage: [2, 4], kapazitaet: 2,
                    gesperrt: [{ von: "2026-09-01", bis: "2026-09-30" }],
                    tageAb: [{ ab: "2026-10-01", tage: [1] }] },

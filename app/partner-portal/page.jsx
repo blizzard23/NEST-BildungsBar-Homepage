@@ -4,6 +4,7 @@ import { supabase, supabaseConfigured, istRecoveryLink, linkFehler } from "@/lib
 import { fetchGamesForCompany, fetchNestplayCompanies, gameEditUrl, nestplayConfigured, NESTPLAY_URL } from "@/lib/nestplayClient";
 import { mapMesseTermin } from "@/lib/messeTermine";
 import { inhaltZuHtml } from "@/lib/blogFormat";
+import { reserviertAm } from "@/lib/terminReserviert";
 import Assistent from "./Assistent";
 import Netzwerk from "./Netzwerk";
 import Erfahrungen from "./Erfahrungen";
@@ -1283,7 +1284,8 @@ export default function PartnerPortal() {
                             <div style={{ marginTop: "12px" }}>
                               {naechsteTermine(8, ort).map((d) => {
                                 const iso = isoDatum(d);
-                                const n = zaehl[ort + "|" + iso] || 0;
+                                const res = reserviertAm(ort, iso);
+                                const n = (zaehl[ort + "|" + iso] || 0) + res;
                                 const cap = KAPAZITAET[ort];
                                 const voll = n >= cap;
                                 const knapp = !voll && cap - n === 1;
@@ -1291,7 +1293,7 @@ export default function PartnerPortal() {
                                   <div key={iso} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--line)", fontSize: "14px" }}>
                                     <span style={{ color: "var(--navy)" }}>{kurzDatum(d)}</span>
                                     <span style={{ fontWeight: 800, color: voll ? "#c2415a" : (knapp ? "var(--gold-dark)" : "#1f9d63") }}>
-                                      {n}/{cap}{voll ? " · ausgebucht" : ""}
+                                      {n}/{cap}{res ? " (" + res + " reserviert)" : ""}{voll ? " · ausgebucht" : ""}
                                     </span>
                                   </div>
                                 );
@@ -1337,13 +1339,15 @@ export default function PartnerPortal() {
                               {keys.length ? keys.map((k, i) => {
                                 const list = tage[k];
                                 const first = list[0];
-                                const voll = cap && list.length >= cap;
+                                const res = reserviertAm(ort, first.datum);
+                                const belegt = list.length + res;
+                                const voll = cap && belegt >= cap;
                                 return (
                                   <Aufklapper
                                     key={k}
                                     standardOffen={i === 0}
                                     titel={first.datum_text || first.datum || "Ohne Datum"}
-                                    meta={list.length + (cap ? "/" + cap : "") + " belegt" + (voll ? " · ausgebucht" : "")}
+                                    meta={belegt + (cap ? "/" + cap : "") + " belegt" + (res ? " (" + res + " reserviert)" : "") + (voll ? " · ausgebucht" : "")}
                                     metaFarbe={voll ? "#c2415a" : undefined}
                                   >
                                     {list.map((bu) => (

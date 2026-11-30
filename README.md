@@ -225,8 +225,11 @@ Jeder weitere `git push` deployt automatisch neu.
   (Weihnachtspause, `GESPERRT_ALLE` in `nest-app.js` und `app/api/buchung/route.js`) –
   die Tage erscheinen im Kalender als „Gesperrt". Einzelne Tage oder Zeiträume an nur
   einem Standort sperrst du über `gesperrt` in `STANDORTE` (`nest-app.js`) und `GESPERRT`
-  in `app/api/buchung/route.js` – aktuell **Wuppertal am 07.01., 12.01. und 19.01.2027**.
-  Bestehende Buchungen an gesperrten Tagen bleiben erhalten. Sind in **Wuppertal** alle Beratungstage
+  in `app/api/buchung/route.js`. **Fest reservierte Plätze** (z. B. Gäste, die außerhalb der
+  Website angemeldet sind) trägst du je Standort und Tag in `lib/terminReserviert.js` ein –
+  sie zählen zu den Online-Buchungen dazu (Kalender, Kapazitätsprüfung, Admin-Auslastung).
+  Aktuell in **Wuppertal**: 07.01.2027 → 3/4, 12.01. → 4/4, 19.01. → 3/4, 21.01. → 3/4,
+  26.01. → 3/4. Sind in **Wuppertal** alle Beratungstage
   der nächsten 7 Tage ausgebucht, zeigt der Kalender einen **Ausweich-Hinweis** mit dem
   jeweils nächsten freien Termin in **Solingen** und **Remscheid** (Suche 14 Tage im Voraus);
   ein Klick wechselt den Standort und wählt den Termin direkt aus (`AUSWEICH` in `nest-app.js`).

@@ -3,6 +3,7 @@ import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mai
 import { supabaseServer } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { clientIp, rateLimitErreicht, spamGrund } from "@/lib/spamSchutz";
+import { reserviertAm } from "@/lib/terminReserviert";
 
 /* Terminbuchung: speichert die Anfrage in Supabase (Tabelle "buchungen")
    UND verschickt eine E-Mail über SMTP (lima-city).
@@ -56,14 +57,7 @@ export async function POST(req) {
   const BUCHBAR_AB = { Solingen: "2026-10-01", Remscheid: "2026-10-01" };
   // Gesperrte Zeiträume an laufenden Standorten (von/bis einschließlich).
   // Muss zu STANDORTE.gesperrt in public/assets/nest-app.js passen.
-  const GESPERRT = {
-    Wuppertal: [
-      { von: "2027-01-07", bis: "2027-01-07" },
-      { von: "2027-01-12", bis: "2027-01-12" },
-      { von: "2027-01-19", bis: "2027-01-19" },
-    ],
-    Essen: [{ von: "2026-09-01", bis: "2026-09-30" }],
-  };
+  const GESPERRT = { Essen: [{ von: "2026-09-01", bis: "2026-09-30" }] };
   // An ALLEN Standorten gesperrt (Weihnachtspause).
   // Muss zu GESPERRT_ALLE in public/assets/nest-app.js passen.
   const GESPERRT_ALLE = [{ von: "2026-12-24", bis: "2027-01-01" }];
@@ -97,7 +91,9 @@ export async function POST(req) {
         anzahl = row ? Number(row.anzahl) || 0 : 0; gezaehlt = true;
       }
     }
-    if (gezaehlt && anzahl >= cap) {
+    // Fest reservierte Plätze (lib/terminReserviert.js) zählen mit
+    anzahl += reserviertAm(buchung.standort, buchung.datum);
+    if (anzahl >= cap) {
       return NextResponse.json({ ok: false, error: "ausgebucht" }, { status: 409 });
     }
   }

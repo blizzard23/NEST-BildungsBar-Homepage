@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { mitReserviert } from "@/lib/terminReserviert";
 
 /* Liefert die Belegung je Tag für einen Standort (für die „ausgebucht"-/Restplatz-Anzeige).
    Antwort: { kapazitaet: 4|2, belegung: { "YYYY-MM-DD": anzahl } }
    Bevorzugt den Service-Role-Client (direktes Zählen). Fällt darauf zurück, die
    SECURITY-DEFINER-Funktion termin_belegung über den anon-Client aufzurufen.
+   Fest reservierte Plätze aus lib/terminReserviert.js werden dazugezählt.
    Es werden nur Zahlen zurückgegeben – keine persönlichen Daten. */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -32,6 +34,7 @@ export async function GET(req) {
       .eq("standort", standort).gte("datum", heuteISO()).not("datum", "is", null);
     if (!error && data) {
       data.forEach((r) => { const k = String(r.datum).slice(0, 10); belegung[k] = (belegung[k] || 0) + 1; });
+      mitReserviert(standort, belegung, heuteISO());
       return NextResponse.json({ kapazitaet, belegung }, { headers: { "Cache-Control": "no-store" } });
     }
   }
@@ -44,5 +47,6 @@ export async function GET(req) {
       data.forEach((row) => { belegung[String(row.datum).slice(0, 10)] = Number(row.anzahl) || 0; });
     }
   }
+  mitReserviert(standort, belegung, heuteISO());
   return NextResponse.json({ kapazitaet, belegung }, { headers: { "Cache-Control": "no-store" } });
 }

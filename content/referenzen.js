@@ -75,11 +75,9 @@ const html = `
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/bs-rollen.png" alt="BS Rollen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_07.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_08.png" alt="Partnerunternehmen" loading="lazy"></div>
-          <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_09.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/malteser.png" alt="Malteser" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_11.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_12.png" alt="Partnerunternehmen" loading="lazy"></div>
-          <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_13.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p2_14.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_00.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_01.png" alt="Partnerunternehmen" loading="lazy"></div>
@@ -116,7 +114,6 @@ const html = `
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_33.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_34.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_35.png" alt="Partnerunternehmen" loading="lazy"></div>
-          <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_36.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_37.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_38.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_39.png" alt="Partnerunternehmen" loading="lazy"></div>
@@ -124,12 +121,10 @@ const html = `
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_41.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_42.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_43.png" alt="Partnerunternehmen" loading="lazy"></div>
-          <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_44.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_45.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_46.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_47.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_48.png" alt="Partnerunternehmen" loading="lazy"></div>
-          <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_49.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_50.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_51.png" alt="Partnerunternehmen" loading="lazy"></div>
           <div class="bb-logo"><img src="/assets/img/referenzen/partner/p1_52.png" alt="Partnerunternehmen" loading="lazy"></div>

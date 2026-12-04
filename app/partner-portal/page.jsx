@@ -11,6 +11,8 @@ import Erfahrungen from "./Erfahrungen";
 import AdminAssistent from "./AdminAssistent";
 import TerminAlarm from "./TerminAlarm";
 import { terminPasst } from "@/lib/exploreKriterien";
+import ExploreGutschein from "./ExploreGutschein";
+import AdminExploreGutscheine from "./AdminExploreGutscheine";
 import { PortalNav, KernpunktBanner, AssistentBanner, UnterKopf, AnsprechpartnerListe, AllesAufEinenBlick, ICON } from "./PortalBausteine";
 import ErklaervideoSteuerung from "@/components/ErklaervideoSteuerung";
 import { erklaervideoHtml, ERKLAERVIDEO_DAUER } from "@/lib/erklaervideo";
@@ -1079,9 +1081,11 @@ export default function PartnerPortal() {
 
                 {/* Unterpunkt: NEST Explore */}
                 <div id="abschnitt-messe" className="pd-unter">
-                  <UnterKopf icon={ICON.explore} art="finden" titel="NEST Explore an Schulen" text="In sechs Runden à 7 Minuten lernt ihr Schulklassen persönlich kennen. 290 € pro Termin, exklusiv für Partner zubuchbar.">
+                  <UnterKopf icon={ICON.explore} art="finden" titel="NEST Explore an Schulen" text="In sechs Runden à 7 Minuten lernt ihr Schulklassen persönlich kennen. Ein Termin pro Jahr ist in eurer Partnerschaft enthalten, weitere bucht ihr für 290 € dazu.">
                     <a className="btn btn-primary" href="https://nest-explore.de/terminkalender" target="_blank" rel="noopener">Termin buchen ↗</a>
                   </UnterKopf>
+                {/* Jahresgutschein: kostenfreie Explore-Plätze aus der Partnerschaft */}
+                {!isAdmin ? <ExploreGutschein /> : null}
                 {(() => {
                   // Termin-Alarm: passende Termine markieren und auf Wunsch nur diese zeigen
                   const passt = (m) => !isAdmin && !!alarmProfil && terminPasst(alarmProfil, m);
@@ -1486,6 +1490,9 @@ export default function PartnerPortal() {
                       ) : null}
                     </>);
                   })()}
+
+                  {/* NEST Explore: Jahresgutscheine – wer hat schon eingelöst? */}
+                  <AdminExploreGutscheine />
 
                   {/* Ansprechpartner verwalten */}
                   <div className="card" style={{ marginBottom: "24px" }} id="abschnitt-ap-form">

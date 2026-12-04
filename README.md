@@ -68,6 +68,10 @@ git push -u origin main
      `supabase/buchungen.sql` ausführen, um Admin-Rechte und die Buchungstabelle nachzurüsten.)*
    - Danach `supabase/portal-fixes.sql` ausführen → Website-Feld für Ansprechpartner,
      Standard-Ansprechpartner in der DB (bearbeitbar) und sprechende Veranstaltungs-Links (Slugs).
+   - Für den **Termin-Alarm** (NEST Explore, siehe Abschnitt 5) `supabase/explore-termin-alarm.sql`
+     ausführen. Setzt die Tabellen von NEST Explore (`messe_termine`, `messe_gutscheine`, Migration
+     `messe_jahresgutscheine`) voraus. Im Projekt ist das bereits als Migration `explore_termin_alarm`
+     eingespielt; das Skript ist wiederholbar und enthält am Ende die Befehle zum Zurückbauen.
 3. **Project Settings → API** → kopiere:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` Key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -241,6 +245,22 @@ Jeder weitere `git push` deployt automatisch neu.
   pro Tag, **wer** gebucht hat (Name + Kontaktdaten) sowie die Auslastung. Beratungstage &
   Kapazität einstellbar in `nest-app.js` (`STANDORTE`), `app/api/buchung/route.js`,
   `app/api/verfuegbarkeit/route.js` und `app/partner-portal/page.jsx` (`KAPAZITAET`/`TERMIN_TAGE`).
+- **NEST Explore & Termin-Alarm (Partner-Portal):** Der Abschnitt „NEST Explore an Schulen“
+  listet die kommenden Termine aus `messe_termine` mit **Zielgruppe** (Schulform · Abschluss ·
+  Jahrgang); der Button öffnet den Termin direkt im Terminkalender auf nest-explore.de. Darunter
+  stellen Partner den **Termin-Alarm** ein (`app/partner-portal/TerminAlarm.jsx`, Anker
+  `#termin-alarm`): Schulformen, Abschlüsse, Jahrgänge und Orte, die sie interessieren (nichts
+  gewählt = egal; „Wuppertal“ umfasst auch „Wuppertal-Barmen“). Gespeichert wird in
+  `explore_suchprofile` (ein Profil je Partner-Konto, RLS: nur das eigene). Mit dem Filter
+  „Passend für euch“ sehen sie sofort, welche Termine schon passen. Sobald im Admin-Portal von
+  NEST Explore ein passender Termin veröffentlicht wird, geht eine Mail an die Adresse des
+  Partner-Zugangs – mit Gutscheincode (Jahresgutschein bzw. zugeordneter Code), falls noch einer
+  offen ist. Versand, Gutschein-Logik und Abmeldung liegen im Repo **NEST-Messe-Homepage**
+  (README dort: „Zielgruppe & Termin-Alarm für Partner“). Die Auswahllisten stehen in
+  `lib/exploreKriterien.js` und müssen dieselben Schlüssel haben wie `lib/explore-kriterien.js`
+  in NEST-Messe-Homepage und die Prüfung in `supabase/explore-termin-alarm.sql`
+  (`explore_erlaubt`). Die Ort-Vorschläge (Standorte + Orte der Termine) kommen aus
+  `STANDARD_ORTE`.
 - **Kontakt / Sonderanfrage:** werden per SMTP (`/api/kontakt`) gemailt, mit mailto-Fallback.
 - **Erklärvideo Partnerschaft:** `public/assets/video/nest-partnerschaft-erklaervideo.mp4`
   (Vorschaubild daneben als `.jpg`). Läuft auf `/kooperation` unter den drei Stationen

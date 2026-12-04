@@ -9,6 +9,8 @@ import Assistent from "./Assistent";
 import Netzwerk from "./Netzwerk";
 import Erfahrungen from "./Erfahrungen";
 import AdminAssistent from "./AdminAssistent";
+import TerminAlarm from "./TerminAlarm";
+import { terminPasst } from "@/lib/exploreKriterien";
 import { PortalNav, KernpunktBanner, AssistentBanner, UnterKopf, AnsprechpartnerListe, AllesAufEinenBlick, ICON } from "./PortalBausteine";
 import ErklaervideoSteuerung from "@/components/ErklaervideoSteuerung";
 import { erklaervideoHtml, ERKLAERVIDEO_DAUER } from "@/lib/erklaervideo";
@@ -217,6 +219,8 @@ export default function PartnerPortal() {
   const [netzwerkStand, setNetzwerkStand] = useState(0); // erhöht sich nach einer neuen Frage -> Liste neu laden
   const [stelleFormOffen, setStelleFormOffen] = useState(false); // Formular „Neue Stelle" aufgeklappt?
   const [alleTermine, setAlleTermine] = useState(false);         // alle Explore-Termine statt der nächsten vier
+  const [alarmProfil, setAlarmProfil] = useState(null);          // eingeschalteter Termin-Alarm (Kriterien) oder null
+  const [nurPassende, setNurPassende] = useState(false);         // Explore-Liste auf passende Termine filtern
 
   // Berufsliste für das Stellen-Dropdown – aus der Berufswelt-Datenbank
   // (window.BERUFE_KATEGORIEN, kommt über das global eingebundene nest-app.js).
@@ -391,7 +395,7 @@ export default function PartnerPortal() {
       setRegBusy(false);
     }
   }
-  async function logout() { await supabase.auth.signOut(); setStellen([]); setEvents([]); setAdminEvents([]); setAdminPosts([]); setBuchungen([]); setAnmeldungen([]); setAdminMesseTermine([]); setMesseBuchungen([]); setNestplayGames([]); setNestplaySpiele(0); setNetzStellen(0); setNetzSpiele(0); }
+  async function logout() { await supabase.auth.signOut(); setStellen([]); setEvents([]); setAdminEvents([]); setAdminPosts([]); setBuchungen([]); setAnmeldungen([]); setAdminMesseTermine([]); setMesseBuchungen([]); setNestplayGames([]); setNestplaySpiele(0); setNetzStellen(0); setNetzSpiele(0); setAlarmProfil(null); setNurPassende(false); }
 
   // ---- Konto: Unternehmensname & Passwort ändern ----
   async function firmaSpeichern(e) {
@@ -1078,35 +1082,56 @@ export default function PartnerPortal() {
                   <UnterKopf icon={ICON.explore} art="finden" titel="NEST Explore an Schulen" text="In sechs Runden à 7 Minuten lernt ihr Schulklassen persönlich kennen. 290 € pro Termin, exklusiv für Partner zubuchbar.">
                     <a className="btn btn-primary" href="https://nest-explore.de/terminkalender" target="_blank" rel="noopener">Termin buchen ↗</a>
                   </UnterKopf>
-                {messeTermine.length ? (
-                  <div className="messe-termine">
-                    {(alleTermine ? messeTermine : messeTermine.slice(0, 4)).map((m) => (
-                      <div
-                        className="messe-termin"
-                        key={m.id}
-                        style={m.highlight ? { borderColor: "var(--gold)", boxShadow: "0 2px 16px rgba(191,149,63,0.18)" } : undefined}
-                      >
-                        <div className="messe-termin-date">
-                          <span className="mt-day">{m.tag}</span>
-                          <span className="mt-mon">{m.monat_kurz}</span>
+                {(() => {
+                  // Termin-Alarm: passende Termine markieren und auf Wunsch nur diese zeigen
+                  const passt = (m) => !isAdmin && !!alarmProfil && terminPasst(alarmProfil, m);
+                  const anzahlPassend = messeTermine.filter(passt).length;
+                  const liste = nurPassende && anzahlPassend ? messeTermine.filter(passt) : messeTermine;
+                  return (
+                    <>
+                      {anzahlPassend ? (
+                        <div className="ta-filter" role="group" aria-label="Termine filtern">
+                          <button type="button" className={"ta-chip" + (!nurPassende ? " ta-chip--an" : "")} aria-pressed={!nurPassende} onClick={() => setNurPassende(false)}>Alle Termine ({messeTermine.length})</button>
+                          <button type="button" className={"ta-chip" + (nurPassende ? " ta-chip--an" : "")} aria-pressed={nurPassende} onClick={() => setNurPassende(true)}>Passend für euch ({anzahlPassend})</button>
                         </div>
-                        <div className="messe-termin-body">
-                          <h4>
-                            {m.titel}
-                            {m.neu ? <span className="badge" style={{ marginLeft: "8px", verticalAlign: "middle" }}>Neu</span> : null}
-                            {m.ausgebucht ? <span className="badge ampel-badge ampel-rot" style={{ marginLeft: "8px", verticalAlign: "middle" }}>ausgebucht</span> : null}
-                          </h4>
-                          <p className="messe-termin-meta">{m.datum_text} · {m.uhrzeit} · {m.ort}</p>
-                          {m.info ? <p className="messe-termin-info">{m.info}</p> : null}
+                      ) : null}
+                      {liste.length ? (
+                        <div className="messe-termine">
+                          {(alleTermine ? liste : liste.slice(0, 4)).map((m) => (
+                            <div
+                              className={"messe-termin" + (passt(m) ? " messe-termin--passt" : "")}
+                              key={m.id}
+                              style={m.highlight && !passt(m) ? { borderColor: "var(--gold)", boxShadow: "0 2px 16px rgba(191,149,63,0.18)" } : undefined}
+                            >
+                              <div className="messe-termin-date">
+                                <span className="mt-day">{m.tag}</span>
+                                <span className="mt-mon">{m.monat_kurz}</span>
+                              </div>
+                              <div className="messe-termin-body">
+                                <h4>
+                                  {m.titel}
+                                  {passt(m) ? <span className="badge ta-passt-badge" style={{ marginLeft: "8px", verticalAlign: "middle" }}>Passt zu euch</span> : null}
+                                  {m.neu ? <span className="badge" style={{ marginLeft: "8px", verticalAlign: "middle" }}>Neu</span> : null}
+                                  {m.ausgebucht ? <span className="badge ampel-badge ampel-rot" style={{ marginLeft: "8px", verticalAlign: "middle" }}>ausgebucht</span> : null}
+                                </h4>
+                                <p className="messe-termin-meta">{m.datum_text} · {m.uhrzeit} · {m.ort}</p>
+                                {m.zielgruppe ? <p className="messe-termin-zielgruppe">{m.zielgruppe}</p> : null}
+                                {m.info ? <p className="messe-termin-info">{m.info}</p> : null}
+                              </div>
+                              <a className="btn btn-outline" href={"https://nest-explore.de/terminkalender?termin=" + encodeURIComponent(m.id)} target="_blank" rel="noopener">{m.ausgebucht ? "Details ↗" : "Buchen ↗"}</a>
+                            </div>
+                          ))}
                         </div>
-                        <a className="btn btn-outline" href="https://nest-explore.de/terminkalender" target="_blank" rel="noopener">Details ↗</a>
-                      </div>
-                    ))}
-                  </div>
-                ) : <p className="pd-leer">Aktuell sind keine Termine eingetragen.</p>}
-                {messeTermine.length > 4 ? (
-                  <button type="button" className="pd-mehr-btn" onClick={() => setAlleTermine((v) => !v)}>{alleTermine ? "Weniger Termine anzeigen" : `Alle ${messeTermine.length} Termine anzeigen`}</button>
-                ) : null}
+                      ) : <p className="pd-leer">Aktuell sind keine Termine eingetragen.</p>}
+                      {liste.length > 4 ? (
+                        <button type="button" className="pd-mehr-btn" onClick={() => setAlleTermine((v) => !v)}>{alleTermine ? "Weniger Termine anzeigen" : `Alle ${liste.length} Termine anzeigen`}</button>
+                      ) : null}
+                    </>
+                  );
+                })()}
+
+                {/* Termin-Alarm: Kriterien festlegen, passende neue Termine kommen per Mail */}
+                <TerminAlarm session={session} isAdmin={isAdmin} messeTermine={messeTermine} onProfil={setAlarmProfil} />
                 </div>
               </section>
 

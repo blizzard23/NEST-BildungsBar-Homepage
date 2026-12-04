@@ -1079,8 +1079,9 @@ export default function PartnerPortal() {
                   <UnterKopf icon={ICON.explore} art="finden" titel="NEST Explore an Schulen" text="In sechs Runden à 7 Minuten lernt ihr Schulklassen persönlich kennen. Je nach Kooperation sind 1 bis 3 Termine pro Jahr in eurer Partnerschaft enthalten, weitere bucht ihr für 290 € dazu.">
                     <a className="btn btn-primary" href="https://nest-explore.de/terminkalender" target="_blank" rel="noopener">Termin buchen ↗</a>
                   </UnterKopf>
-                {/* Jahresgutschein: kostenfreie Explore-Plätze aus der Partnerschaft */}
-                {!isAdmin ? <ExploreGutschein key={gutscheinStand} /> : null}
+                {/* Jahresgutscheine aus der Partnerschaft; Dauergutscheine der eigenen
+                    E-Mail-Domain (NEST-Team) auch im Admin-Login */}
+                <ExploreGutschein key={gutscheinStand} />
                 {(() => {
                   // Termin-Alarm: passende Termine markieren und auf Wunsch nur diese zeigen
                   const passt = (m) => !isAdmin && !!alarmProfil && terminPasst(alarmProfil, m);

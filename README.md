@@ -267,6 +267,12 @@ Jeder weitere `git push` deployt automatisch neu.
   Liste als CSV und erinnerst alle Offenen. Logik und Regeln stehen in
   `supabase/explore-jahresgutscheine.sql` und `supabase/partner-kooperation.sql` (Komponenten:
   `app/partner-portal/ExploreGutschein.jsx`, `AdminExploreGutscheine.jsx`, `FirmenAuswahl.jsx`).
+- **Dauergutscheine:** Codes mit `art = 'dauergutschein'` hängen an einer E-Mail-Domain (Spalte
+  `domain`, z. B. für das NEST-Team): ohne Ablaufdatum, beliebig oft einlösbar, aber nur mit einer
+  Adresse dieser Domain. Jeder Login der Domain sieht den Code als eigene Karte unter
+  „NEST Explore“ (auch der Admin), mit der Zahl der bisherigen Buchungen. Angelegt werden sie
+  nur in der Datenbank (Migration `explore_dauergutschein`), gesperrt im Admin-Portal von
+  nest-explore.de unter „Gutscheine“.
 - **NEST Explore & Termin-Alarm (Partner-Portal):** Der Abschnitt „NEST Explore an Schulen“
   listet die kommenden Termine aus `messe_termine` mit **Zielgruppe** (Schulform · Abschluss ·
   Jahrgang); der Button öffnet den Termin direkt im Terminkalender auf nest-explore.de. Darunter

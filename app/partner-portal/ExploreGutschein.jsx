@@ -16,7 +16,12 @@ import { supabase } from "@/lib/supabaseClient";
    - gilt nur für Termine im Gutscheinjahr und ist bis 31.12. einlösbar,
    - nicht übertragbar: nur mit einer Adresse des Unternehmens (Firmen-
      Domain bzw. genau die Login-Adresse bei Freemail),
-   - jeder Code einmal einlösbar. */
+   - jeder Code einmal einlösbar.
+
+   Dauergutscheine (z. B. für das NEST-Team) hängen an der E-Mail-Domain des
+   Logins: ohne Ablaufdatum, beliebig oft einlösbar, aber nur mit einer
+   Adresse dieser Domain. Sie erscheinen bei jedem Login der Domain, auch
+   beim Admin. */
 
 const TERMINKALENDER = "https://nest-explore.de/terminkalender";
 
@@ -36,6 +41,53 @@ function datumLang(iso) {
 
 function wortZahl(n) {
   return ["kein", "ein", "zwei", "drei"][n] || String(n);
+}
+
+// Dauergutschein: ein Code für beliebig viele Explore-Termine, ohne Ablauf
+function DauerGutschein({ g, kopiert, onKopieren }) {
+  const kostenfrei = g.rabatt >= 100;
+  return (
+    <div className="ex-gs ex-gs--mehr">
+      <div className="ex-gs-links">
+        <div className="ex-gs-kopf">
+          <span className="ex-gs-label">Dauergutschein NEST Explore</span>
+          {g.gesperrt
+            ? <span className="ex-gs-status">gesperrt</span>
+            : <span className="ex-gs-status ex-gs-status--ok">unbegrenzt gültig</span>}
+        </div>
+        <h4 className="ex-gs-titel">{kostenfrei ? "Explore-Termine kostenfrei buchen" : g.rabatt + " % Rabatt auf Explore-Termine"}</h4>
+        <p className="ex-gs-text">
+          Dieser Code hat kein Ablaufdatum und lässt sich beliebig oft einlösen, für jeden Termin im
+          Terminkalender. Gebt ihn im Buchungsformular ein,{" "}
+          {kostenfrei ? "dann kostet der Platz 0 € und es kommt keine Rechnung." : "dann gibt es " + g.rabatt + " % Rabatt auf die Rechnung."}
+        </p>
+        <ul className="ex-gs-regeln">
+          <li>Gilt nur für Buchungen mit einer E-Mail-Adresse <b>@{g.domain}</b>.</li>
+          <li>{g.genutzt ? <>Bisher <b>{g.genutzt}</b> {g.genutzt === 1 ? "Buchung" : "Buchungen"} mit diesem Code.</> : "Bisher noch keine Buchung mit diesem Code."}</li>
+        </ul>
+      </div>
+      <div className="ex-gs-codes">
+        <div className={"ex-gs-platz" + (g.code ? "" : " is-gesperrt")}>
+          <span className="ex-gs-code-label">Euer Code</span>
+          {g.code ? (
+            <>
+              <code className="ex-gs-code">{g.code}</code>
+              <span className="ex-gs-platz-aktionen">
+                <button type="button" className="btn btn-outline ex-gs-kopieren" onClick={() => onKopieren(g.code)}>
+                  {kopiert === g.code ? "Kopiert ✓" : "Kopieren"}
+                </button>
+                <a className="btn btn-primary" href={TERMINKALENDER + "?gutschein=" + encodeURIComponent(g.code)} target="_blank" rel="noopener">
+                  Termin buchen ↗
+                </a>
+              </span>
+            </>
+          ) : (
+            <span className="ex-gs-platz-info">Aktuell gesperrt. Fragen dazu an info@nest-bildungsbar.de.</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function ExploreGutschein() {
@@ -62,12 +114,21 @@ export default function ExploreGutschein() {
     }
   }
 
-  if (!daten || daten.admin) return null;
+  if (!daten) return null;
+
+  // Dauergutscheine der eigenen E-Mail-Domain (z. B. NEST-Team, auch Admin)
+  const dauer = (daten.dauergutscheine || []).map((g, i) => (
+    <DauerGutschein key={"d" + i} g={g} kopiert={kopiert} onKopieren={kopieren} />
+  ));
+  if (daten.admin || (daten.zuordnung === "keine" && dauer.length)) {
+    return dauer.length ? <div className="ex-gs-liste">{dauer}</div> : null;
+  }
 
   // Noch keinem Partner zugeordnet bzw. Zuordnung in Prüfung
   if (daten.zuordnung === "pruefen") {
     return (
       <div className="ex-gs-liste">
+        {dauer}
         <div className="ex-gs ex-gs--aus">
           <div className="ex-gs-kopf"><span className="ex-gs-label">Explore-Gutscheine</span><span className="ex-gs-status">in Prüfung</span></div>
           <p className="ex-gs-text">
@@ -96,7 +157,7 @@ export default function ExploreGutschein() {
   }
 
   const liste = daten.gutscheine || [];
-  if (!liste.length) return null;
+  if (!liste.length) return dauer.length ? <div className="ex-gs-liste">{dauer}</div> : null;
 
   const domains = (daten.domains && daten.domains.length ? daten.domains : daten.firmen_domain ? [daten.firmen_domain] : []);
   const jahre = [...new Set(liste.map((g) => g.jahr))].sort();
@@ -104,6 +165,7 @@ export default function ExploreGutschein() {
 
   return (
     <div className="ex-gs-liste">
+      {dauer}
       {jahre.map((jahr) => {
         const codes = liste.filter((g) => g.jahr === jahr).sort((a, b) => a.nummer - b.nummer);
         const offen = codes.filter((g) => !g.eingeloest_am && !g.gesperrt && g.code);

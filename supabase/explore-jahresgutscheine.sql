@@ -36,6 +36,12 @@
 -- Kooperation, die Codes gehören dem Partnerunternehmen. Wer diese Datei
 -- erneut einspielt, muss danach partner-kooperation.sql und
 -- explore-termin-alarm.sql erneut einspielen.
+--
+-- Dauergutscheine (art = 'dauergutschein', Migration `explore_dauergutschein`):
+-- an eine E-Mail-Domain gebunden (Spalte domain, z. B. für das NEST-Team),
+-- ohne Ablaufdatum und beliebig oft einlösbar. Welche Buchungen einen
+-- Dauergutschein genutzt haben, steht an der Buchung (gutschein_code); der
+-- Code selbst bleibt offen. Die Codes stehen nur in der Datenbank.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -49,7 +55,17 @@ alter table public.messe_gutscheine
 
 alter table public.messe_gutscheine drop constraint if exists messe_gutscheine_art_check;
 alter table public.messe_gutscheine add constraint messe_gutscheine_art_check
-  check (art in ('einzeln', 'jahresgutschein'));
+  check (art in ('einzeln', 'jahresgutschein', 'dauergutschein'));
+
+-- Dauergutschein: an eine E-Mail-Domain gebunden (klein geschrieben, ohne @).
+-- Ein Dauergutschein hat immer eine Domain, alle anderen Codes nie.
+alter table public.messe_gutscheine add column if not exists domain text;
+alter table public.messe_gutscheine drop constraint if exists messe_gutscheine_domain_check;
+alter table public.messe_gutscheine add constraint messe_gutscheine_domain_check
+  check ((art = 'dauergutschein') = (domain is not null)
+         and (domain is null or domain ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'));
+create index if not exists messe_gutscheine_domain_idx
+  on public.messe_gutscheine (domain) where art = 'dauergutschein';
 
 -- Ein Jahresgutschein hat immer ein Jahr, ein einzelner Code nie.
 alter table public.messe_gutscheine drop constraint if exists messe_gutscheine_jahr_check;
@@ -142,6 +158,16 @@ declare
   v_konto text;
 begin
   if p_g.id is null then return 'unbekannt'; end if;
+  -- Dauergutschein: kein Ablauf, beliebig oft einlösbar, aber nur mit einer
+  -- E-Mail-Adresse der hinterlegten Domain.
+  if p_g.art = 'dauergutschein' then
+    if p_g.gesperrt then return 'gesperrt'; end if;
+    if p_email is not null
+       and lower(substring(trim(p_email) from '@([^@\s]+)$')) is distinct from p_g.domain then
+      return 'falsche_domain';
+    end if;
+    return null;
+  end if;
   if p_g.eingeloest_am is not null then return 'eingeloest'; end if;
   if p_g.gesperrt then return 'gesperrt'; end if;
   if p_g.art = 'jahresgutschein' then
@@ -394,15 +420,18 @@ begin
   v_grund := explore_gutschein_sperrgrund(g, v_email, v_datum);
   if v_grund is not null then
     return jsonb_build_object('gueltig', false, 'grund', v_grund,
-      'jahr', case when g.art = 'jahresgutschein' then g.jahr end);
+      'jahr', case when g.art = 'jahresgutschein' then g.jahr end,
+      'domain', case when g.art = 'dauergutschein' then g.domain end);
   end if;
   return jsonb_build_object(
     'gueltig', true,
     'rabatt', g.rabatt,
     'jahresgutschein', g.art = 'jahresgutschein',
+    'dauergutschein', g.art = 'dauergutschein',
     'jahr', g.jahr,
-    -- false = Jahresgutschein, aber noch ohne E-Mail geprüft
-    'email_geprueft', g.art <> 'jahresgutschein' or v_email is not null
+    'domain', g.domain,
+    -- false = an Firma bzw. Domain gebunden, aber noch ohne E-Mail geprüft
+    'email_geprueft', g.art not in ('jahresgutschein', 'dauergutschein') or v_email is not null
   );
 end $$;
 revoke execute on function public.pruefe_messe_gutschein(text, text, uuid) from public;
@@ -411,7 +440,9 @@ grant execute on function public.pruefe_messe_gutschein(text, text, uuid) to ano
 -- ---------------------------------------------------------------------
 -- 6) Buchung mit Gutscheincode: zusätzlich Jahr, Sperre und Bindung an das
 --    Partner-Konto prüfen. Signatur unverändert, damit laufende Deployments
---    weiter buchen können. Neu in der Antwort: `grund` und `jahresgutschein`.
+--    weiter buchen können. Neu in der Antwort: `grund`, `jahresgutschein`,
+--    `dauergutschein` und `domain`. Dauergutscheine werden nicht als
+--    eingelöst markiert.
 -- ---------------------------------------------------------------------
 create or replace function public.buche_messe_platz(
   p_termin_id uuid, p_termin_text text, p_schule text, p_vorname text, p_nachname text,
@@ -439,7 +470,8 @@ begin
     v_grund := explore_gutschein_sperrgrund(v_gutschein, coalesce(p_email, ''), v_datum);
     if v_grund is not null then
       return jsonb_build_object('success', false, 'error', 'gutschein_ungueltig', 'grund', v_grund,
-        'jahr', case when v_gutschein.art = 'jahresgutschein' then v_gutschein.jahr end);
+        'jahr', case when v_gutschein.art = 'jahresgutschein' then v_gutschein.jahr end,
+        'domain', case when v_gutschein.art = 'dauergutschein' then v_gutschein.domain end);
     end if;
     v_rabatt := v_gutschein.rabatt;
   end if;
@@ -465,7 +497,9 @@ begin
      v_rabatt = 100, v_gutschein.code, v_rabatt)
   returning id into v_id;
 
-  if v_code is not null then
+  -- Dauergutscheine bleiben offen (beliebig oft einlösbar); welche Buchungen
+  -- sie genutzt haben, steht an der Buchung (gutschein_code).
+  if v_code is not null and v_gutschein.art <> 'dauergutschein' then
     update messe_gutscheine
        set eingeloest_am = now(), eingeloest_von = p_unternehmen, buchung_id = v_id
      where id = v_gutschein.id;
@@ -473,5 +507,6 @@ begin
 
   return jsonb_build_object('success', true, 'frei', v_frei, 'buchung_id', v_id, 'rabatt', v_rabatt,
     'jahresgutschein', coalesce(v_gutschein.art = 'jahresgutschein', false),
+    'dauergutschein', coalesce(v_gutschein.art = 'dauergutschein', false),
     'jahr', case when v_gutschein.art = 'jahresgutschein' then v_gutschein.jahr end);
 end $$;

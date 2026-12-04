@@ -309,7 +309,8 @@ $$;
 -- Warum lässt sich ein Code gerade nicht einlösen? null = alles in Ordnung.
 -- Neu gegenüber explore-jahresgutscheine.sql: Jahresgutscheine gehören dem
 -- Partnerunternehmen; Codes über dem Kontingent (z. B. nach einer kleineren
--- Kooperation) sind gesperrt ('kein_kontingent').
+-- Kooperation) sind gesperrt ('kein_kontingent'). Dauergutscheine gelten nur
+-- mit einer Adresse ihrer Domain ('falsche_domain').
 create or replace function public.explore_gutschein_sperrgrund(
   p_g public.messe_gutscheine, p_email text, p_termin_datum date
 ) returns text
@@ -318,6 +319,16 @@ declare
   v_jahre int[] := explore_gutscheinjahre();
 begin
   if p_g.id is null then return 'unbekannt'; end if;
+  -- Dauergutschein: kein Ablauf, beliebig oft einlösbar, aber nur mit einer
+  -- E-Mail-Adresse der hinterlegten Domain.
+  if p_g.art = 'dauergutschein' then
+    if p_g.gesperrt then return 'gesperrt'; end if;
+    if p_email is not null
+       and lower(substring(trim(p_email) from '@([^@\s]+)$')) is distinct from p_g.domain then
+      return 'falsche_domain';
+    end if;
+    return null;
+  end if;
   if p_g.eingeloest_am is not null then return 'eingeloest'; end if;
   if p_g.gesperrt then return 'gesperrt'; end if;
   if p_g.art = 'jahresgutschein' then
@@ -414,7 +425,8 @@ revoke execute on function public.mein_partner_waehlen(uuid) from public, anon;
 grant execute on function public.mein_partner_waehlen(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------
--- 6) Partner-Login: eigene Jahresgutscheine
+-- 6) Partner-Login: eigene Jahresgutscheine und Dauergutscheine der
+--    eigenen E-Mail-Domain (auch für den Admin-Login)
 -- ---------------------------------------------------------------------
 create or replace function public.mein_explore_gutschein()
 returns jsonb
@@ -430,14 +442,32 @@ declare
   v_jahr int;
   g messe_gutscheine%rowtype;
   v_liste jsonb := '[]'::jsonb;
+  v_dauer jsonb := '[]'::jsonb;
 begin
   if v_uid is null then raise exception 'nicht_angemeldet'; end if;
-  if public.ist_nest_admin() then
-    return jsonb_build_object('admin', true, 'gutscheine', '[]'::jsonb);
-  end if;
 
   select u.email::text into v_email from auth.users u where u.id = v_uid;
   v_domain := lower(substring(coalesce(v_email, '') from '@([^@\s]+)$'));
+
+  -- Dauergutscheine für die Domain des Logins (z. B. das NEST-Team)
+  if v_domain is not null and not explore_freemail(v_domain) then
+    select coalesce(jsonb_agg(jsonb_build_object(
+             'code', case when d.gesperrt then null else d.code end,
+             'rabatt', d.rabatt,
+             'domain', d.domain,
+             'gesperrt', d.gesperrt,
+             'genutzt', (select count(*) from messe_buchungen b
+                          where upper(b.gutschein_code) = upper(d.code)
+                            and coalesce(b.status, '') <> 'abgelehnt'))
+           order by d.created_at), '[]'::jsonb)
+      into v_dauer
+      from messe_gutscheine d
+     where d.art = 'dauergutschein' and d.domain = v_domain;
+  end if;
+
+  if public.ist_nest_admin() then
+    return jsonb_build_object('admin', true, 'email', v_email, 'gutscheine', '[]'::jsonb, 'dauergutscheine', v_dauer);
+  end if;
 
   select * into k from partner_konten where user_id = v_uid;
   if k.firma_id is not null then
@@ -479,7 +509,8 @@ begin
     'stufe', case when v_zuordnung = 'ok' then explore_partner_stufe(pf.id) end,
     'kontingent', v_kontingent,
     'jahre', to_jsonb(explore_gutscheinjahre()),
-    'gutscheine', v_liste
+    'gutscheine', v_liste,
+    'dauergutscheine', v_dauer
   );
 end $$;
 revoke execute on function public.mein_explore_gutschein() from public, anon;

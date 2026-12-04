@@ -20,7 +20,11 @@ import { clientIp, rateLimitErreicht } from "@/lib/spamSchutz";
    Erinnerungs- und Passwort-Reset-Mails (lib/mailer: Resend, sonst SMTP).
    Gleiches Vorgehen wie in /api/passwort-reset.
 
-   POST { email, password, firma, nestplayRef } -> { ok: true }
+   POST { email, password, firma, nestplayRef, partnerFirma } -> { ok: true }
+   partnerFirma: ID des gewählten NEST-Partnerunternehmens (aus der
+   Vorschlagsliste). Der neue Zugang wird ihm zugeordnet; bestätigt ist die
+   Zuordnung sofort, wenn die E-Mail-Domain zum Partner passt, sonst prüft
+   sie der Admin (partner_konto_verknuepfen, supabase/partner-kooperation.sql).
    Ob es die Adresse schon gibt, verrät die Antwort bewusst nicht. Existiert
    bereits ein Zugang, geht stattdessen eine Mail mit Link zum Passwortsetzen
    raus – so kommt die richtige Person trotzdem ans Ziel, ohne dass sich über
@@ -129,6 +133,8 @@ function adresseVergeben(error) {
     || /email address (is )?already/i.test(text);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function POST(req) {
   let body;
   try { body = await req.json(); } catch { return NextResponse.json({ ok: false, error: "Ungültige Anfrage" }, { status: 400 }); }
@@ -137,6 +143,7 @@ export async function POST(req) {
   const password = String(body.password || "");
   const firma = String(body.firma || "").trim().slice(0, 120);
   const nestplayRef = String(body.nestplayRef || "").trim().slice(0, 120) || firma;
+  const partnerFirma = UUID.test(String(body.partnerFirma || "")) ? String(body.partnerFirma) : null;
 
   if (!IST_EMAIL.test(email)) {
     return NextResponse.json({ ok: false, error: "Bitte eine gültige E-Mail-Adresse angeben." }, { status: 400 });
@@ -205,6 +212,12 @@ export async function POST(req) {
   } else {
     text = bestaetigungText(link, firma);
     html = bestaetigungHtml(link, firma);
+    // Neuer Zugang: dem gewählten Partnerunternehmen zuordnen. Fehler hier
+    // halten die Registrierung nicht auf, der Admin kann später zuordnen.
+    if (partnerFirma && data?.user?.id) {
+      const { error: zFehler } = await sb.rpc("partner_konto_verknuepfen", { p_user: data.user.id, p_firma: partnerFirma });
+      if (zFehler) console.error("Registrierung: Partner-Zuordnung fehlgeschlagen –", zFehler.message);
+    }
   }
 
   if (!link) {

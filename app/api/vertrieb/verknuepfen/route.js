@@ -3,7 +3,8 @@ import { FELDER } from "@/lib/vertriebOptionen";
 
 /* „Zuordnung korrigieren": überträgt die Vertriebsdaten von einem Unternehmen
    aus dem Bewerbungstool auf ein anderes. Hat das Ziel schon Daten, werden nur
-   leere Felder ergänzt. */
+   leere Felder ergänzt. Die Verknüpfung zum Partnerunternehmen im
+   Partner-Portal (partner_firmen) zieht mit. */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,14 @@ export async function POST(req) {
       if (Object.keys(ergaenzt).length) {
         const { error: e1 } = await db.from("vertrieb_partner").update(ergaenzt).eq("firma", nach);
         if (e1) throw e1;
+      }
+      // Partnerunternehmen fürs Partner-Portal (Explore-Gutscheine) mitnehmen,
+      // solange das Ziel noch keins hat; sonst verliert es beim Löschen die Stufe.
+      const { data: pf, error: ePf } = await db.from("partner_firmen").select("vertrieb_firma").in("vertrieb_firma", [von, nach]);
+      if (ePf) console.warn("/api/vertrieb/verknuepfen: partner_firmen –", ePf.message);
+      else if (pf.some((x) => x.vertrieb_firma === von) && !pf.some((x) => x.vertrieb_firma === nach)) {
+        const { error: e3 } = await db.from("partner_firmen").update({ vertrieb_firma: nach }).eq("vertrieb_firma", von);
+        if (e3) throw e3;
       }
       const { error: e2 } = await db.from("vertrieb_partner").delete().eq("firma", von);
       if (e2) throw e2;

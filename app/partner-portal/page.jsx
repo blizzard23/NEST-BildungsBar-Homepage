@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { supabase, supabaseConfigured, istRecoveryLink, linkFehler } from "@/lib/supabaseClient";
 import { fetchGamesForCompany, fetchNestplayCompanies, gameEditUrl, nestplayConfigured, NESTPLAY_URL } from "@/lib/nestplayClient";
 import { mapMesseTermin } from "@/lib/messeTermine";
@@ -13,6 +13,7 @@ import TerminAlarm from "./TerminAlarm";
 import { terminPasst } from "@/lib/exploreKriterien";
 import ExploreGutschein from "./ExploreGutschein";
 import AdminExploreGutscheine from "./AdminExploreGutscheine";
+import FirmenAuswahl, { firmenVorschlaege } from "./FirmenAuswahl";
 import { PortalNav, KernpunktBanner, AssistentBanner, UnterKopf, AnsprechpartnerListe, AllesAufEinenBlick, ICON } from "./PortalBausteine";
 import ErklaervideoSteuerung from "@/components/ErklaervideoSteuerung";
 import { erklaervideoHtml, ERKLAERVIDEO_DAUER } from "@/lib/erklaervideo";
@@ -181,7 +182,9 @@ export default function PartnerPortal() {
   const [companies, setCompanies] = useState([]);     // NESTplay-Unternehmen (für die Auswahl)
   const [firmaQuery, setFirmaQuery] = useState("");     // Eingabe/Anzeige im Firmen-Suchfeld
   const [firmaRef, setFirmaRef] = useState(null);       // gewählte NESTplay-Referenz (UUID/Name)
-  const [firmaOpen, setFirmaOpen] = useState(false);    // Dropdown offen?
+  const [partnerFirmen, setPartnerFirmen] = useState(null); // NEST-Partnerunternehmen (für die Auswahl)
+  const [firmaPartner, setFirmaPartner] = useState(null); // gewähltes Partnerunternehmen (ID)
+  const [gutscheinStand, setGutscheinStand] = useState(0); // neu laden, wenn sich die Partner-Zuordnung ändert
   const [stellen, setStellen] = useState([]);
   const [events, setEvents] = useState([]);
   const [messeTermine, setMesseTermine] = useState([]); // kommende NEST-Explore-Termine (live aus Supabase)
@@ -280,6 +283,7 @@ export default function PartnerPortal() {
       const m = session.user.user_metadata || {};
       setFirmaQuery(m.firma || "");
       setFirmaRef(m.nestplay_ref || null);
+      setFirmaPartner(null);
     }
   }, [session]);
 
@@ -343,13 +347,21 @@ export default function PartnerPortal() {
   useEffect(() => { if (session) ladeDaten(); }, [session, ladeDaten]);
   useEffect(() => { if (isAdmin) ladeAdmin(); }, [isAdmin, ladeAdmin]);
 
-  // NESTplay-Unternehmen für die Auswahl laden (Registrierung + Konto-Bereich)
+  // NESTplay-Unternehmen und NEST-Partner für die Auswahl laden (Registrierung + Konto-Bereich)
   useEffect(() => {
     const gebraucht = authMode === "register" || !!session;
     if (gebraucht && nestplayConfigured && !companies.length) {
       fetchNestplayCompanies().then(setCompanies).catch(() => {});
     }
-  }, [authMode, session, companies.length]);
+    if (gebraucht && supabase && partnerFirmen === null) {
+      setPartnerFirmen([]);
+      supabase.rpc("partner_firmen_vorschlaege").then(({ data, error }) => {
+        if (error) { console.warn("Partnerliste nicht ladbar:", error.message); return; }
+        setPartnerFirmen(Array.isArray(data) ? data : []);
+      });
+    }
+  }, [authMode, session, companies.length, partnerFirmen]);
+  const firmenListe = useMemo(() => firmenVorschlaege(partnerFirmen, companies), [partnerFirmen, companies]);
 
   async function login(e) {
     e.preventDefault(); setAuthErr("");
@@ -357,11 +369,11 @@ export default function PartnerPortal() {
     if (error) setAuthErr("Login fehlgeschlagen: " + fehlerText(error, "Bitte prüfe E-Mail und Passwort."));
   }
 
-  function waehleFirma(c) {
-    setFirmaRef(c.ref); setFirmaQuery(c.name); setFirmaOpen(false);
+  function waehleFirma(v) {
+    setFirmaRef(v.ref || null); setFirmaQuery(v.name); setFirmaPartner(v.partnerId || null);
   }
   function setFirmaFreitext(v) {
-    setFirmaQuery(v); setFirmaRef(null); setFirmaOpen(true); // Freitext -> Mapping später über den Namen
+    setFirmaQuery(v); setFirmaRef(null); setFirmaPartner(null); // Freitext -> Mapping später über den Namen
   }
 
   /* Registrierung: läuft über die eigene Route /api/registrierung.
@@ -382,7 +394,7 @@ export default function PartnerPortal() {
       const antwort = await fetch("/api/registrierung", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password: pass, firma: firmaName, nestplayRef: firmaRef || firmaName }),
+        body: JSON.stringify({ email: email.trim(), password: pass, firma: firmaName, nestplayRef: firmaRef || firmaName, partnerFirma: firmaPartner }),
       });
       const daten = await antwort.json().catch(() => ({}));
       if (!antwort.ok || !daten.ok) throw new Error(daten.error || "");
@@ -401,7 +413,7 @@ export default function PartnerPortal() {
 
   // ---- Konto: Unternehmensname & Passwort ändern ----
   async function firmaSpeichern(e) {
-    e.preventDefault(); setFirmaMsg(""); setFirmaOpen(false);
+    e.preventDefault(); setFirmaMsg("");
     const name = firmaQuery.trim();
     if (!name) { setFirmaMsg("Bitte ein Unternehmen wählen oder eingeben."); return; }
     const meta = session.user.user_metadata || {};
@@ -410,7 +422,15 @@ export default function PartnerPortal() {
     // Eigene Stellen auf den neuen Namen aktualisieren
     if (!isAdmin) await supabase.from("stellen").update({ firma: name }).eq("partner_id", session.user.id);
     setForm((f) => ({ ...f, firma: name }));
-    toast("Unternehmensname aktualisiert ✅");
+    // Partnerunternehmen gewählt: Zugang zuordnen (Jahresgutscheine der Kooperation)
+    let hinweis = "";
+    if (firmaPartner && !isAdmin) {
+      const { data: z, error: ze } = await supabase.rpc("mein_partner_waehlen", { p_firma: firmaPartner });
+      if (ze) console.warn("Partner-Zuordnung fehlgeschlagen:", ze.message);
+      else if (z && z.ok && !z.geprueft) hinweis = " Die Zuordnung zum Partner prüfen wir kurz.";
+      setGutscheinStand((n) => n + 1);
+    }
+    toast("Unternehmensname aktualisiert ✅" + hinweis);
     ladeDaten();
   }
   async function passwortAendern(e) {
@@ -797,40 +817,16 @@ export default function PartnerPortal() {
                     Noch kein Zugang? <button type="button" className="link-btn" onClick={() => { setAuthMode("register"); setAuthErr(""); }}>Jetzt als Unternehmen registrieren</button>.
                   </p>
                 </>
-              ) : (() => {
-                const f = firmaQuery.trim().toLowerCase();
-                const treffer = companies.filter((c) => !f || c.name.toLowerCase().includes(f)).slice(0, 8);
-                return (
+              ) : (
                   <>
                     <h2 style={{ fontSize: "24px", fontWeight: 800, color: "var(--navy)", margin: "4px 0 6px" }}>Unternehmen registrieren</h2>
-                    <p style={{ fontSize: "13px", color: "var(--text-soft)", margin: "0 0 16px" }}>Wähle dein Unternehmen aus NESTplay aus – so passt die Zuordnung garantiert.</p>
+                    <p style={{ fontSize: "13px", color: "var(--text-soft)", margin: "0 0 16px" }}>Tippe den Namen deines Unternehmens ein und wähle es aus der Liste. NEST-Partner werden so direkt zugeordnet, mit ihren Spielen auf NESTplay und den Gutscheinen für NEST Explore.</p>
                     <form onSubmit={registrieren} className="tb-form">
-                      <div className="field combo-field">
-                        <label>Unternehmen *</label>
-                        <input
-                          type="text" value={firmaQuery} autoComplete="off"
-                          placeholder={nestplayConfigured ? "Unternehmen suchen …" : "Unternehmensname eingeben"}
-                          onChange={(e) => setFirmaFreitext(e.target.value)}
-                          onFocus={() => setFirmaOpen(true)}
-                          onBlur={() => setTimeout(() => setFirmaOpen(false), 150)}
-                          required
-                        />
-                        {firmaRef && firmaRef !== firmaQuery ? <span className="combo-ok">✓ aus NESTplay übernommen</span> : null}
-                        {firmaOpen && treffer.length ? (
-                          <div className="combo-list">
-                            {treffer.map((c) => (
-                              <button type="button" className="combo-item" key={c.ref} onMouseDown={(e) => { e.preventDefault(); waehleFirma(c); }}>
-                                <span>{c.name}</span>
-                                <span className="combo-count">{c.count} {c.count === 1 ? "Spiel" : "Spiele"}</span>
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
-                        {firmaOpen && nestplayConfigured && f && !treffer.length ? (
-                          <div className="combo-list"><div className="combo-empty">Kein Treffer – „{firmaQuery}" wird als neuer Name verwendet.</div></div>
-                        ) : null}
-                      </div>
-                      {!nestplayConfigured ? <p style={{ fontSize: "12px", color: "var(--text-mute)", margin: "-4px 0 0" }}>Hinweis: NESTplay ist noch nicht verbunden – die Auswahlliste ist daher leer, du kannst den Namen aber frei eintragen.</p> : null}
+                      <FirmenAuswahl
+                        label="Unternehmen *" wert={firmaQuery} partnerId={firmaPartner} nestplayRef={firmaRef}
+                        vorschlaege={firmenListe} onText={setFirmaFreitext} onWahl={waehleFirma} required
+                      />
+                      {!firmenListe.length ? <p style={{ fontSize: "12px", color: "var(--text-mute)", margin: "-4px 0 0" }}>Hinweis: Die Vorschlagsliste ist gerade leer, du kannst den Namen aber frei eintragen.</p> : null}
                       <div className="field"><label>E-Mail</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
                       <div className="field"><label>Passwort</label><input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="mindestens 8 Zeichen" required /></div>
                       {authErr ? <p style={{ color: "#c2415a", fontSize: "14px" }}>{authErr}</p> : null}
@@ -840,8 +836,7 @@ export default function PartnerPortal() {
                       Schon registriert? <button type="button" className="link-btn" onClick={() => { setAuthMode("login"); setAuthErr(""); }}>Zum Login</button>.
                     </p>
                   </>
-                );
-              })()}
+              )}
             </div>
           ) : (
             <div className="pd-shell">
@@ -1081,11 +1076,11 @@ export default function PartnerPortal() {
 
                 {/* Unterpunkt: NEST Explore */}
                 <div id="abschnitt-messe" className="pd-unter">
-                  <UnterKopf icon={ICON.explore} art="finden" titel="NEST Explore an Schulen" text="In sechs Runden à 7 Minuten lernt ihr Schulklassen persönlich kennen. Ein Termin pro Jahr ist in eurer Partnerschaft enthalten, weitere bucht ihr für 290 € dazu.">
+                  <UnterKopf icon={ICON.explore} art="finden" titel="NEST Explore an Schulen" text="In sechs Runden à 7 Minuten lernt ihr Schulklassen persönlich kennen. Je nach Kooperation sind 1 bis 3 Termine pro Jahr in eurer Partnerschaft enthalten, weitere bucht ihr für 290 € dazu.">
                     <a className="btn btn-primary" href="https://nest-explore.de/terminkalender" target="_blank" rel="noopener">Termin buchen ↗</a>
                   </UnterKopf>
                 {/* Jahresgutschein: kostenfreie Explore-Plätze aus der Partnerschaft */}
-                {!isAdmin ? <ExploreGutschein /> : null}
+                {!isAdmin ? <ExploreGutschein key={gutscheinStand} /> : null}
                 {(() => {
                   // Termin-Alarm: passende Termine markieren und auf Wunsch nur diese zeigen
                   const passt = (m) => !isAdmin && !!alarmProfil && terminPasst(alarmProfil, m);
@@ -1244,36 +1239,11 @@ export default function PartnerPortal() {
                     <h3>Unternehmensname ändern</h3>
                     <p style={{ color: "var(--text-soft)", fontSize: "14px", marginBottom: "14px" }}>Wird für neue Stellen vorausgefüllt{!isAdmin ? " und in deinen veröffentlichten Stellen aktualisiert" : ""}.</p>
                     <form onSubmit={firmaSpeichern} className="tb-form">
-                      {(() => {
-                        const f = firmaQuery.trim().toLowerCase();
-                        const treffer = companies.filter((c) => !f || c.name.toLowerCase().includes(f)).slice(0, 8);
-                        return (
-                          <div className="field combo-field">
-                            <label>Unternehmen</label>
-                            <input
-                              type="text" value={firmaQuery} autoComplete="off"
-                              placeholder={nestplayConfigured ? "Unternehmen suchen …" : "Unternehmensname eingeben"}
-                              onChange={(e) => setFirmaFreitext(e.target.value)}
-                              onFocus={() => setFirmaOpen(true)}
-                              onBlur={() => setTimeout(() => setFirmaOpen(false), 150)}
-                            />
-                            {firmaRef && firmaRef !== firmaQuery ? <span className="combo-ok">✓ aus NESTplay übernommen</span> : null}
-                            {firmaOpen && treffer.length ? (
-                              <div className="combo-list">
-                                {treffer.map((c) => (
-                                  <button type="button" className="combo-item" key={c.ref} onMouseDown={(e) => { e.preventDefault(); waehleFirma(c); }}>
-                                    <span>{c.name}</span>
-                                    <span className="combo-count">{c.count} {c.count === 1 ? "Spiel" : "Spiele"}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            ) : null}
-                            {firmaOpen && nestplayConfigured && f && !treffer.length ? (
-                              <div className="combo-list"><div className="combo-empty">Kein Treffer – „{firmaQuery}" wird als Name verwendet.</div></div>
-                            ) : null}
-                          </div>
-                        );
-                      })()}
+                      <FirmenAuswahl
+                        label="Unternehmen" wert={firmaQuery} partnerId={firmaPartner} nestplayRef={firmaRef}
+                        vorschlaege={firmenListe} onText={setFirmaFreitext} onWahl={waehleFirma}
+                        freitextHinweis="wird als Name verwendet"
+                      />
                       {firmaMsg ? <p style={{ color: firmaMsg.startsWith("Fehler") ? "#c2415a" : "var(--gold-dark)", fontWeight: 700, fontSize: "14px" }}>{firmaMsg}</p> : null}
                       <button className="btn btn-primary" type="submit">Speichern</button>
                     </form>

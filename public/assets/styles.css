@@ -1167,7 +1167,9 @@ h1, h2, h3 { hyphens: none !important; overflow-wrap: break-word; }
   border-bottom: 1px solid var(--line);
 }
 .combo-item:last-child { border-bottom: 0; }
-.combo-item:hover { background: var(--bg-light); }
+.combo-item:hover, .combo-item.aktiv { background: var(--bg-light); }
+.combo-tags { display: inline-flex; flex-shrink: 0; gap: 6px; }
+.combo-partner { flex-shrink: 0; font-size: 11px; font-weight: 800; color: #1a8550; background: #e3f4ea; padding: 2px 8px; border-radius: 9999px; }
 .combo-count { flex-shrink: 0; font-size: 11px; font-weight: 800; color: var(--gold-dark); background: var(--gold-soft); padding: 2px 8px; border-radius: 9999px; }
 .combo-empty { padding: 10px 14px; font-size: 13px; color: var(--text-mute); }
 .dash-card--ampel.ampel-gruen { border-color: #a8dfc0; }

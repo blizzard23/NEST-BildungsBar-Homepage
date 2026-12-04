@@ -2,22 +2,30 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
-/* Jahresgutschein für NEST Explore im Partner-Login.
+/* Jahresgutscheine für NEST Explore im Partner-Login.
 
-   Jedes Partnerunternehmen bekommt einmal im Jahr einen Code für einen
-   kostenfreien Platz bei einer NEST-Explore-Veranstaltung („Ein Termin NEST
-   Explore pro Jahr ist enthalten"). Der Code wird beim ersten Abruf in der
-   Datenbank ausgestellt (mein_explore_gutschein, siehe
-   supabase/explore-jahresgutscheine.sql) und im Buchungsformular auf
+   Je nach Kooperation bekommt ein Partnerunternehmen pro Jahr 1 bis 3 Codes
+   für kostenfreie Plätze bei NEST-Explore-Veranstaltungen (klein 1, mittel 2,
+   groß 3; die Stufe kommt aus dem Vertriebscockpit). Die Codes gehören dem
+   Unternehmen: Alle Logins derselben Firma sehen dieselben Codes. Sie werden
+   beim ersten Abruf in der Datenbank ausgestellt (mein_explore_gutschein,
+   siehe supabase/partner-kooperation.sql) und im Buchungsformular auf
    nest-explore.de eingelöst.
 
    Regeln (werden beim Einlösen in der Datenbank geprüft):
    - gilt nur für Termine im Gutscheinjahr und ist bis 31.12. einlösbar,
-   - nicht übertragbar: nur mit der E-Mail-Adresse des Partner-Zugangs oder
-     einer anderen Adresse derselben Firmen-Domain,
-   - einmal einlösbar. */
+   - nicht übertragbar: nur mit einer Adresse des Unternehmens (Firmen-
+     Domain bzw. genau die Login-Adresse bei Freemail),
+   - jeder Code einmal einlösbar. */
 
 const TERMINKALENDER = "https://nest-explore.de/terminkalender";
+
+export const STUFE_TEXT = {
+  gross: "Große Kooperation",
+  mittel: "Mittlere Kooperation",
+  klein: "Kleine Kooperation",
+  sonder: "Kooperation",
+};
 
 function datumLang(iso) {
   if (!iso) return "";
@@ -26,15 +34,19 @@ function datumLang(iso) {
   return d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 }
 
+function wortZahl(n) {
+  return ["kein", "ein", "zwei", "drei"][n] || String(n);
+}
+
 export default function ExploreGutschein() {
-  const [daten, setDaten] = useState(null); // { email, firmen_domain, gutscheine: [] }
+  const [daten, setDaten] = useState(null);
   const [kopiert, setKopiert] = useState("");
 
   useEffect(() => {
     let aktiv = true;
     supabase.rpc("mein_explore_gutschein").then(({ data, error }) => {
       if (!aktiv) return;
-      if (error) { console.warn("Explore-Gutschein konnte nicht geladen werden:", error.message); return; }
+      if (error) { console.warn("Explore-Gutscheine konnten nicht geladen werden:", error.message); return; }
       setDaten(data || null);
     });
     return () => { aktiv = false; };
@@ -50,71 +62,117 @@ export default function ExploreGutschein() {
     }
   }
 
-  const liste = (daten && daten.gutscheine) || [];
-  if (!daten || daten.admin || !liste.length) return null;
+  if (!daten || daten.admin) return null;
+
+  // Noch keinem Partner zugeordnet bzw. Zuordnung in Prüfung
+  if (daten.zuordnung === "pruefen") {
+    return (
+      <div className="ex-gs-liste">
+        <div className="ex-gs ex-gs--aus">
+          <div className="ex-gs-kopf"><span className="ex-gs-label">Explore-Gutscheine</span><span className="ex-gs-status">in Prüfung</span></div>
+          <p className="ex-gs-text">
+            Wir prüfen gerade, ob euer Zugang zu <b>{daten.partner}</b> gehört. Danach erscheinen hier die
+            kostenfreien Plätze aus eurer Kooperation. Fragen dazu? Schreibt uns an{" "}
+            <a href="mailto:info@nest-bildungsbar.de">info@nest-bildungsbar.de</a>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (daten.zuordnung === "keine") {
+    return (
+      <div className="ex-gs-liste">
+        <div className="ex-gs ex-gs--aus">
+          <div className="ex-gs-kopf"><span className="ex-gs-label">Explore-Gutscheine für NEST-Partner</span></div>
+          <p className="ex-gs-text">
+            Je nach Kooperation sind für NEST-Partner 1 bis 3 Plätze bei NEST Explore pro Jahr kostenfrei.
+            Euer Zugang ist noch keinem Partnerunternehmen zugeordnet. Ihr seid Partner? Wählt euer Unternehmen
+            unter <a href="#abschnitt-konto">Konto &amp; Zugang</a> aus der Liste oder schreibt uns an{" "}
+            <a href="mailto:info@nest-bildungsbar.de">info@nest-bildungsbar.de</a>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const liste = daten.gutscheine || [];
+  if (!liste.length) return null;
+
+  const domains = (daten.domains && daten.domains.length ? daten.domains : daten.firmen_domain ? [daten.firmen_domain] : []);
+  const jahre = [...new Set(liste.map((g) => g.jahr))].sort();
+  const stufe = STUFE_TEXT[daten.stufe] || "Kooperation";
 
   return (
     <div className="ex-gs-liste">
-      {liste.map((g) => {
-        const eingeloest = !!g.eingeloest_am;
-        if (g.gesperrt && !eingeloest) {
-          return (
-            <div key={g.jahr} className="ex-gs ex-gs--aus">
-              <div className="ex-gs-kopf"><span className="ex-gs-label">Explore-Gutschein {g.jahr}</span></div>
-              <p className="ex-gs-text">
-                Für euren Zugang ist aktuell kein Explore-Gutschein freigegeben. Fragen dazu?
-                Schreibt uns an <a href="mailto:info@nest-bildungsbar.de">info@nest-bildungsbar.de</a>.
-              </p>
-            </div>
-          );
-        }
+      {jahre.map((jahr) => {
+        const codes = liste.filter((g) => g.jahr === jahr).sort((a, b) => a.nummer - b.nummer);
+        const offen = codes.filter((g) => !g.eingeloest_am && !g.gesperrt && g.code);
+        const anzahl = Math.max(daten.kontingent || 0, codes.length);
+        const alleEingeloest = codes.every((g) => g.eingeloest_am);
         return (
-          <div key={g.jahr} className={"ex-gs" + (eingeloest ? " ex-gs--eingeloest" : "")}>
+          <div key={jahr} className={"ex-gs ex-gs--mehr" + (alleEingeloest ? " ex-gs--eingeloest" : "")}>
             <div className="ex-gs-links">
               <div className="ex-gs-kopf">
-                <span className="ex-gs-label">Euer Explore-Gutschein {g.jahr}</span>
-                {eingeloest
-                  ? <span className="ex-gs-status ex-gs-status--ok">✓ eingelöst</span>
-                  : <span className="ex-gs-status">noch offen</span>}
+                <span className="ex-gs-label">Eure Explore-Gutscheine {jahr}</span>
+                {alleEingeloest
+                  ? <span className="ex-gs-status ex-gs-status--ok">✓ alle eingelöst</span>
+                  : <span className="ex-gs-status">{offen.length} von {anzahl} offen</span>}
               </div>
-              <h4 className="ex-gs-titel">1 Termin NEST Explore inklusive</h4>
+              <h4 className="ex-gs-titel">
+                {anzahl === 1 ? "1 Termin" : anzahl + " Termine"} NEST Explore inklusive
+              </h4>
               <p className="ex-gs-text">
-                {eingeloest
-                  ? <>Eingelöst am {datumLang(g.eingeloest_am)}{g.termin_text || g.schule ? <> für <b>{[g.termin_text, g.schule].filter(Boolean).join(" · ")}</b></> : null}. Weitere Termine könnt ihr jederzeit regulär dazubuchen.</>
-                  : <>Teil eurer Partnerschaft: ein kostenfreier Platz bei einem Explore-Termin in {g.jahr}. Gebt den Code im Buchungsformular ein, dann kostet der Platz 0 € und es kommt keine Rechnung.</>}
+                <b>{stufe}{daten.partner ? " · " + daten.partner : ""}</b>: {wortZahl(anzahl)} kostenfreie{anzahl === 1 ? "r Platz" : " Plätze"} bei
+                Explore-Terminen in {jahr}, ein Code pro Platz. Gebt den Code im Buchungsformular ein, dann kostet
+                der Platz 0 € und es kommt keine Rechnung.
               </p>
-              {!eingeloest ? (
-                <ul className="ex-gs-regeln">
-                  <li>Gilt für einen Termin im Jahr {g.jahr}, einlösbar bis {datumLang(g.gueltig_bis)}.</li>
-                  <li>
-                    Nicht übertragbar: Bucht mit {daten.firmen_domain
-                      ? <>einer E-Mail-Adresse <b>@{daten.firmen_domain}</b></>
-                      : <>genau eurer Login-Adresse <b>{daten.email}</b></>}.
-                  </li>
-                  <li>Nur einmal einlösbar, verfällt am Jahresende.</li>
-                </ul>
-              ) : null}
+              <ul className="ex-gs-regeln">
+                <li>Gilt für Termine im Jahr {jahr}, einlösbar bis {datumLang(make31(jahr))}. Jeder Code einmal.</li>
+                <li>
+                  Nicht übertragbar: Bucht mit {domains.length
+                    ? <>einer E-Mail-Adresse {domains.map((d, i) => <span key={d}>{i ? " oder " : ""}<b>@{d}</b></span>)}</>
+                    : <>genau eurer Login-Adresse <b>{daten.email}</b></>}.
+                </li>
+              </ul>
             </div>
 
-            {g.code ? (
-              <div className="ex-gs-rechts">
-                <span className="ex-gs-code-label">{eingeloest ? "Code" : "Euer Code"}</span>
-                <code className={"ex-gs-code" + (eingeloest ? " ex-gs-code--alt" : "")}>{g.code}</code>
-                {!eingeloest ? (
-                  <>
-                    <button type="button" className="btn btn-outline ex-gs-kopieren" onClick={() => kopieren(g.code)}>
-                      {kopiert === g.code ? "Kopiert ✓" : "Code kopieren"}
-                    </button>
-                    <a className="btn btn-primary" href={TERMINKALENDER + "?gutschein=" + encodeURIComponent(g.code)} target="_blank" rel="noopener">
-                      Termin mit Gutschein buchen ↗
-                    </a>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
+            <div className="ex-gs-codes">
+              {codes.map((g) => {
+                const eingeloest = !!g.eingeloest_am;
+                return (
+                  <div key={g.nummer} className={"ex-gs-platz" + (eingeloest ? " is-eingeloest" : g.code ? "" : " is-gesperrt")}>
+                    <span className="ex-gs-code-label">Platz {g.nummer}</span>
+                    {g.code ? (
+                      <code className={"ex-gs-code" + (eingeloest ? " ex-gs-code--alt" : "")}>{g.code}</code>
+                    ) : (
+                      <span className="ex-gs-platz-info">Aktuell nicht freigegeben</span>
+                    )}
+                    {eingeloest ? (
+                      <span className="ex-gs-platz-info">
+                        ✓ Eingelöst am {datumLang(g.eingeloest_am)}
+                        {g.termin_text || g.schule ? <> · {[g.termin_text, g.schule].filter(Boolean).join(" · ")}</> : null}
+                      </span>
+                    ) : g.code ? (
+                      <span className="ex-gs-platz-aktionen">
+                        <button type="button" className="btn btn-outline ex-gs-kopieren" onClick={() => kopieren(g.code)}>
+                          {kopiert === g.code ? "Kopiert ✓" : "Kopieren"}
+                        </button>
+                        <a className="btn btn-primary" href={TERMINKALENDER + "?gutschein=" + encodeURIComponent(g.code)} target="_blank" rel="noopener">
+                          Termin buchen ↗
+                        </a>
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         );
       })}
     </div>
   );
+}
+
+function make31(jahr) {
+  return jahr + "-12-31";
 }

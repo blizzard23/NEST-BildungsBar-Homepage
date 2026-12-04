@@ -70,9 +70,13 @@ git push -u origin main
      Standard-Ansprechpartner in der DB (bearbeitbar) und sprechende Veranstaltungs-Links (Slugs).
    - `supabase/explore-jahresgutscheine.sql` → Jahresgutscheine für NEST Explore
      (im Projekt bereits als Migration `messe_jahresgutscheine` eingespielt, siehe Abschnitt 5).
+   - `supabase/partner-kooperation.sql` → Partnerunternehmen, Zuordnung der Logins und 1 bis 3
+     Jahresgutscheine je nach Kooperation (setzt `vertrieb.sql` und `explore-jahresgutscheine.sql`
+     voraus; im Projekt als Migration `partner_kooperation` eingespielt). Welche Firmen Partner
+     sind, steht nur in der Datenbank (`partner_firmen`), nicht im Repo.
    - Für den **Termin-Alarm** (NEST Explore, siehe Abschnitt 5) `supabase/explore-termin-alarm.sql`
      ausführen. Setzt die Tabellen von NEST Explore (`messe_termine`, `messe_gutscheine`, Migration
-     `messe_jahresgutscheine`) voraus. Im Projekt ist das bereits als Migration `explore_termin_alarm`
+     `messe_jahresgutscheine`) und `partner-kooperation.sql` voraus. Im Projekt ist das bereits als Migration `explore_termin_alarm`
      eingespielt; das Skript ist wiederholbar und enthält am Ende die Befehle zum Zurückbauen.
 3. **Project Settings → API** → kopiere:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
@@ -247,16 +251,22 @@ Jeder weitere `git push` deployt automatisch neu.
   pro Tag, **wer** gebucht hat (Name + Kontaktdaten) sowie die Auslastung. Beratungstage &
   Kapazität einstellbar in `nest-app.js` (`STANDORTE`), `app/api/buchung/route.js`,
   `app/api/verfuegbarkeit/route.js` und `app/partner-portal/page.jsx` (`KAPAZITAET`/`TERMIN_TAGE`).
-- **NEST-Explore-Jahresgutschein:** Jedes Konto im Partner-Login bekommt einmal im Jahr
-  einen Code für einen kostenfreien Explore-Platz (Karte unter „NEST Explore"). Er gilt nur
-  für Termine im Gutscheinjahr, ist bis 31.12. einlösbar (den Code fürs Folgejahr gibt es ab
-  1. Dezember, Start ist 2027) und nicht übertragbar: Gebucht werden muss auf nest-explore.de
-  mit der Login-Adresse oder einer anderen Adresse derselben Firmen-Domain (bei Freemail nur
-  genau mit der Login-Adresse). Im **Admin-Bereich → „Explore-Gutscheine"** siehst du pro Jahr,
-  wer eingelöst hat und wer nicht, kannst Codes sperren, nach Stornos wieder freigeben, die
-  Liste als CSV laden und allen Offenen eine Erinnerung schicken. Logik und Regeln stehen in
-  `supabase/explore-jahresgutscheine.sql` (Komponenten: `app/partner-portal/ExploreGutschein.jsx`,
-  `AdminExploreGutscheine.jsx`).
+- **NEST-Explore-Jahresgutscheine:** Jedes Partnerunternehmen bekommt pro Jahr je nach
+  Kooperation Codes für kostenfreie Explore-Plätze: kleine Kooperation 1, mittlere 2, große 3
+  (Stufe aus dem Beitrag im Vertriebscockpit, wie `stufe()` in `lib/vertriebOptionen.js`;
+  Sonderbeiträge zählen wie klein). Die Codes gehören dem Unternehmen, alle zugeordneten Logins
+  sehen dieselben (Karte unter „NEST Explore"). Sie gelten nur für Termine im Gutscheinjahr, sind
+  bis 31.12. einlösbar (die Codes fürs Folgejahr gibt es ab 1. Dezember, Start ist 2027) und nicht
+  übertragbar: Gebucht werden muss auf nest-explore.de mit einer Adresse des Unternehmens (bei
+  Freemail nur genau mit der Login-Adresse). Bei der **Registrierung** schlägt das Feld
+  „Unternehmen" ab dem ersten Buchstaben die NEST-Partner (Namen wie auf NESTplay) und die
+  NESTplay-Unternehmen vor; wer einen Partner wählt, wird ihm zugeordnet. Passt die
+  E-Mail-Domain nicht zum Partner, bestätigt der Admin die Zuordnung. Im **Admin-Bereich →
+  „Explore-Gutscheine"** siehst du pro Jahr alle Codes je Partner, prüfst Zuordnungen, legst die
+  Stufe bei Bedarf von Hand fest, sperrst Codes, gibst sie nach Stornos wieder frei, lädst die
+  Liste als CSV und erinnerst alle Offenen. Logik und Regeln stehen in
+  `supabase/explore-jahresgutscheine.sql` und `supabase/partner-kooperation.sql` (Komponenten:
+  `app/partner-portal/ExploreGutschein.jsx`, `AdminExploreGutscheine.jsx`, `FirmenAuswahl.jsx`).
 - **NEST Explore & Termin-Alarm (Partner-Portal):** Der Abschnitt „NEST Explore an Schulen“
   listet die kommenden Termine aus `messe_termine` mit **Zielgruppe** (Schulform · Abschluss ·
   Jahrgang); der Button öffnet den Termin direkt im Terminkalender auf nest-explore.de. Darunter

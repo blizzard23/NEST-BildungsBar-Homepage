@@ -31,6 +31,11 @@
 --
 -- Im Supabase-Projekt als Migration `messe_jahresgutscheine` eingespielt.
 -- Die Datei ist idempotent und kann erneut ausgeführt werden.
+--
+-- Erweitert durch partner-kooperation.sql: 1 bis 3 Codes pro Jahr je nach
+-- Kooperation, die Codes gehören dem Partnerunternehmen. Wer diese Datei
+-- erneut einspielt, muss danach partner-kooperation.sql und
+-- explore-termin-alarm.sql erneut einspielen.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -52,8 +57,14 @@ alter table public.messe_gutscheine add constraint messe_gutscheine_jahr_check
   check ((art = 'jahresgutschein') = (jahr is not null) and (jahr is null or jahr between 2027 and 2100));
 
 -- Einmal im Jahr: pro Partner-Konto und Jahr höchstens ein Jahresgutschein.
-create unique index if not exists messe_gutscheine_partner_jahr_key
-  on public.messe_gutscheine (partner_id, jahr) where art = 'jahresgutschein';
+-- (Mit partner-kooperation.sql gilt stattdessen: Nummer 1 bis 3 pro
+-- Partnerunternehmen und Jahr; dann wird der alte Index nicht mehr angelegt.)
+do $$ begin
+  if to_regclass('public.messe_gutscheine_firma_jahr_nr_key') is null then
+    create unique index if not exists messe_gutscheine_partner_jahr_key
+      on public.messe_gutscheine (partner_id, jahr) where art = 'jahresgutschein';
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------
 -- 2) Hilfsfunktionen

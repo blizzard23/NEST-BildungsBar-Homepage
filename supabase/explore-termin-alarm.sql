@@ -23,7 +23,8 @@
 -- (nest-explore.de) passen.
 --
 -- Abhängigkeit: explore-jahresgutscheine.sql (Migration messe_jahresgutscheine)
--- muss vorher eingespielt sein (explore_jahresgutschein_ausstellen & Co.).
+-- und partner-kooperation.sql (Migration partner_kooperation) müssen vorher
+-- eingespielt sein (explore_jahresgutschein_ausstellen & Co.).
 --
 -- Im Supabase-Projekt als Migration `explore_termin_alarm` eingespielt.
 -- Die Datei ist idempotent und kann erneut ausgeführt werden.
@@ -212,6 +213,7 @@ declare
   v_jahr int;
   v_bid uuid;
   v_grund text;
+  v_stand jsonb;
   v_passend int := 0;
   v_informiert int := 0;
   v_gebucht int := 0;
@@ -280,14 +282,18 @@ begin
         continue;
       end if;
 
-      -- Gutschein: zuerst der Jahresgutschein für das Jahr des Termins (wird
-      -- ausgestellt, falls es ihn noch nicht gibt), sonst ein offener
-      -- Einzelcode, der dem Konto bzw. der Firma zugeordnet ist.
+      -- Gutschein: zuerst ein offener Jahresgutschein des Partnerunternehmens
+      -- für das Jahr des Termins (fehlende Codes werden ausgestellt), sonst
+      -- ein offener Einzelcode, der dem Konto bzw. der Firma zugeordnet ist.
       g := null;
+      v_stand := null;
       if v_jahr = any (explore_gutscheinjahre()) then
         g := explore_jahresgutschein_ausstellen(r.partner_id, v_jahr);
         if g.id is not null and explore_gutschein_sperrgrund(g, r.konto_email, t.datum) is not null then
           g := null;
+        end if;
+        if g.id is not null then
+          v_stand := explore_konto_gutscheinstand(r.partner_id, v_jahr);
         end if;
       end if;
       if g.id is null then
@@ -335,7 +341,11 @@ begin
           'rabatt', g.rabatt,
           'art', g.art,
           'jahr', g.jahr,
-          'gueltig_bis', case when g.art = 'jahresgutschein' then make_date(g.jahr, 12, 31) end
+          'nummer', g.nummer,
+          'gueltig_bis', case when g.art = 'jahresgutschein' then make_date(g.jahr, 12, 31) end,
+          -- Jahresgutschein: kostenfreie Plätze im Jahr und davon noch offen
+          'kontingent', (v_stand ->> 'kontingent')::int,
+          'offen', (v_stand ->> 'offen')::int
         ) end
       );
     end loop;

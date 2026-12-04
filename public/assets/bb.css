@@ -1394,6 +1394,7 @@ span.pd-banner-schritt:hover { border-color: rgba(255,255,255,0.22); color: #fff
 @media (max-width: 600px) {
   .bb-portal .ta-karte { padding: 20px 18px; }
   .ta-ort-neu { flex-direction: column; }
+}
 
 /* ===== NEST Explore: Jahresgutschein im Partner-Login ===== */
 .ex-gs-liste { display: grid; gap: 14px; margin-bottom: 22px; }
@@ -1425,9 +1426,24 @@ span.pd-banner-schritt:hover { border-color: rgba(255,255,255,0.22); color: #fff
 .ex-gs-regeln { margin: 2px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: rgba(255,255,255,0.72); }
 .ex-gs-regeln b { color: #fff; font-weight: 700; overflow-wrap: anywhere; }
 .ex-gs a:not(.btn) { color: inherit; }
+.ex-gs--aus a:not(.btn) { color: #b07800; font-weight: 600; text-decoration: underline; }
+.ex-gs-codes { display: flex; flex-direction: column; gap: 10px; min-width: 300px; padding-left: 32px; border-left: 2px dashed rgba(255,255,255,0.18); }
+.ex-gs--eingeloest .ex-gs-codes { border-left-color: #e5e8ef; }
+.ex-gs-platz { display: grid; gap: 7px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+.ex-gs-platz .ex-gs-code { padding: 8px 12px; font-size: 17px; }
+.ex-gs-platz .ex-gs-code--alt { font-size: 14px; }
+.ex-gs-platz-aktionen { display: flex; gap: 8px; }
+.bb-portal .ex-gs-platz-aktionen .btn { flex: 1; justify-content: center; padding: 7px 12px; font-size: 13px; }
+.ex-gs-platz-info { font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,0.72); }
+.ex-gs-platz.is-eingeloest, .ex-gs-platz.is-gesperrt { background: rgba(255,255,255,0.03); }
+.ex-gs--eingeloest .ex-gs-platz { background: #f7f8fb; }
+.ex-gs--eingeloest .ex-gs-platz-info { color: #4a536a; }
+.ex-gs--eingeloest .ex-gs-code-label { color: #7c849a; }
 @media (max-width: 860px) {
   .ex-gs { grid-template-columns: 1fr; padding: 22px 20px; }
   .ex-gs-rechts { min-width: 0; padding: 18px 0 0; border-left: 0; border-top: 2px dashed rgba(255,255,255,0.18); }
+  .ex-gs-codes { min-width: 0; padding: 18px 0 0; border-left: 0; border-top: 2px dashed rgba(255,255,255,0.18); }
+  .ex-gs--eingeloest .ex-gs-codes { border-top-color: #e5e8ef; }
   .ex-gs--eingeloest .ex-gs-rechts { border-top-color: #e5e8ef; }
   .ex-gs-code { font-size: 17px; }
   .ex-gs::before, .ex-gs::after { display: none; }
@@ -1466,9 +1482,18 @@ span.pd-banner-schritt:hover { border-color: rgba(255,255,255,0.22); color: #fff
 .ex-adm-codebtn span { font-size: 11.5px; font-weight: 600; color: #b07800; }
 .ex-adm-aktionen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .ex-adm-aktionen .btn { padding: 7px 14px; font-size: 13px; }
+.ex-adm-block { margin: 0 0 18px; }
+.ex-adm-titel { margin: 0 0 6px; font-size: 16px; font-weight: 800; color: var(--bb-navy); }
+details.ex-adm-block > summary.ex-adm-titel { display: list-item; cursor: pointer; padding: 10px 0 4px; }
+details.ex-adm-block > summary.ex-adm-titel::marker { color: #b07800; }
+.ex-adm-block .as-klein { margin: 0 0 10px; }
+.ex-adm-zeile--konto { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.bb-portal .ex-adm-zuordnen select { width: 100%; padding: 8px 12px; border: 1px solid #d3d9e3; border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; color: var(--bb-navy); }
 @media (max-width: 860px) {
   .ex-adm-zahlen { grid-template-columns: 1fr; }
   .ex-adm-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+  .ex-adm-zeile--konto { grid-template-columns: minmax(0, 1fr); }
+  .ex-adm-zuordnen { grid-column: 1 / -1; }
   .ex-adm-status { grid-column: 1 / -1; }
   .ex-adm-aktionen { grid-column: 1 / -1; justify-content: flex-start; }
   .ex-adm-aktionen:empty { display: none; }

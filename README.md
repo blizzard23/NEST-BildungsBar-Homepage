@@ -68,6 +68,11 @@ git push -u origin main
      `supabase/buchungen.sql` ausführen, um Admin-Rechte und die Buchungstabelle nachzurüsten.)*
    - Danach `supabase/portal-fixes.sql` ausführen → Website-Feld für Ansprechpartner,
      Standard-Ansprechpartner in der DB (bearbeitbar) und sprechende Veranstaltungs-Links (Slugs).
+   - NEST Explore (Tabellen `messe_termine` / `messe_buchungen`, gepflegt auf nest-explore.de):
+     `supabase/messe-termine-policies.sql` ausführen → Termine anlegen, ändern und löschen nur
+     für `info@nest-bildungsbar.de`, Lesen bleibt öffentlich (Buchungen zählen `belegt` weiter
+     über `buche_messe_platz` hoch). `supabase/messe-buchungen-policies.sql` → Buchungen nur
+     für den Admin sichtbar.
 3. **Project Settings → API** → kopiere:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` Key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`

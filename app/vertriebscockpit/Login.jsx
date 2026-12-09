@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function Login({ eingerichtet }) {
+export default function Login({ eingerichtet, titel = "Vertriebscockpit" }) {
   const [passwort, setPasswort] = useState("");
   const [fehler, setFehler] = useState("");
   const [laedt, setLaedt] = useState(false);
@@ -34,7 +34,7 @@ export default function Login({ eingerichtet }) {
     <main className="vc-login">
       <div className="vc-login-karte">
         <span className="vc-eyebrow">Intern · NEST-Team</span>
-        <h1>Vertriebscockpit</h1>
+        <h1>{titel}</h1>
         {eingerichtet ? (
           <>
             <p>Bitte meldet euch mit dem Team-Passwort an.</p>

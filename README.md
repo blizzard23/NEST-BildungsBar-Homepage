@@ -375,6 +375,50 @@ für das ganze Team sofort sichtbar. Export als CSV (öffnet in Excel).
 
 ---
 
+## 8. Ausbildungscheck 2027 (intern, Prototyp)
+
+Interview-Leitfaden fürs Tablet unter **`/ausbildungscheck`** für die Jahresplanungsgespräche.
+Gleicher Zugang wie das Vertriebscockpit (Team-Passwort `VERTRIEB_PASSWORT`, ein Login gilt für
+beide Seiten), gleiche Partnerliste aus dem Bewerbungstool. Im Cockpit oben verlinkt.
+
+- **Ablauf:** Partner auswählen → 8 Schritte (ca. 45 Min): Rückblick 2026 · Recruiting 2027/28 ·
+  Start des neuen Jahrgangs · Azubis im Alltag · Ausbildende · Rahmen (Entscheider, Budget,
+  Zeitfenster) · Offene Termine · Top 3 des Partners. Jede Frage hat eine Skala 1–5
+  (1 = großer Handlungsbedarf, 5 = läuft sehr gut) und ein Notizfeld. Alles wird automatisch
+  gespeichert und zusätzlich im Browser zwischengespeichert (WLAN-Ausfall beim Partner).
+- **Ergebnis:** Ausbildungsprofil + höchstens drei Empfehlungen mit Preis, bei zwei oder mehr
+  Workshops im Betrieb als Paket mit Rabatt. „PDF" druckt genau dieses Blatt (Druckdialog →
+  „Als PDF sichern"). Budget, Entscheider und Export stehen nur in der „Nachbereitung".
+- **Regeln** (`lib/ausbildungscheck.js`): Jedes Thema führt zu genau einem Baustein (z. B.
+  Kommunikation → Workshop Kommunikation). Empfohlen wird in dieser Reihenfolge: die Top 3 des
+  Partners, dann von euch ergänzte Themen, dann alles mit Skala im Schnitt 2 oder schlechter.
+  Abbrüche und unbesetzte Plätze erhöhen den Bedarf bei „Azubis halten" bzw. „Recruiting".
+- **Offene Termine (Einzelplätze):** 1. Azubi 100 €, 2. Azubi 75 €, ab dem 3. Azubi je 50 €
+  (je offenem Termin). Bis zu 4 Teilnehmenden (einstellbar) empfiehlt der Check den offenen
+  Termin statt eines Workshops im Betrieb. Die Auswertung zeigt die Nachfrage je Thema und Monat.
+- **Preise & Regeln** im Tab „Preise & Regeln", gespeichert in `vertrieb_einstellungen`
+  (Schlüssel `ausbildungscheck`). Leere Workshop-Preise nutzen den „Preis je Workshop" aus den
+  Zielen im Cockpit, NEST Explore den „Preis je Zusatzplatz". Keine Preise im Code.
+- **Auswertung** über alle Partner: häufigste Themen (Punkte aus den Top 3), Vorschlag für
+  Ausbildungsdialog, Netzwerktreffen und Podcast, Nachfrage nach offenen Terminen, Budgets,
+  Export als CSV.
+- **Abschließen** setzt das Gespräch im Vertriebscockpit auf „geführt".
+- **Lexoffice** (optional): `LEXOFFICE_API_KEY` in Vercel setzen (Lexoffice → Einstellungen →
+  Öffentliche API). „Angebotsentwurf anlegen" erstellt einen **Entwurf** (nicht versendet),
+  beim vorhandenen Kunden mit genau diesem Firmennamen, sonst mit einmaliger Adresse.
+  `LEXOFFICE_API_URL` (Standard `https://api.lexware.io`) und `LEXOFFICE_APP_URL` nur ändern,
+  falls Lexware die Adressen ändert.
+- **HubSpot** (optional): `HUBSPOT_TOKEN` einer Private App (Unternehmen lesen, Notizen
+  schreiben). „In HubSpot eintragen" legt die Zusammenfassung als Notiz am Unternehmen an;
+  bei mehreren Treffern fragt die App nach.
+- **Einrichtung:** `supabase/ausbildungscheck.sql` im SQL-Editor ausführen (nach `vertrieb.sql`).
+- **Technik:** `app/ausbildungscheck/` (Seite, Interview, Ergebnis, Auswertung, Einstellungen),
+  `app/api/ausbildungscheck/` (Daten, Einstellungen, Lexoffice, HubSpot), `lib/ausbildungscheck.js`
+  (Leitfaden, Regeln, Preise – von Seite und Server gemeinsam genutzt),
+  `lib/ausbildungscheckServer.js`, `public/assets/ausbildungscheck.css`.
+
+---
+
 ## Projektstruktur
 
 ```

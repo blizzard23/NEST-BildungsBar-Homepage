@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 
-// Internes Vertriebscockpit: nicht in Suchmaschinen, nicht einbettbar, nie cachen.
+// Interne Seiten (Vertriebscockpit, Ausbildungscheck): nicht in Suchmaschinen, nicht einbettbar, nie cachen.
 const INTERN = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -14,6 +14,9 @@ const nextConfig = {
     return [
       { source: "/vertriebscockpit", headers: INTERN },
       { source: "/api/vertrieb/:path*", headers: INTERN },
+      { source: "/ausbildungscheck", headers: INTERN },
+      { source: "/api/ausbildungscheck", headers: INTERN },
+      { source: "/api/ausbildungscheck/:path*", headers: INTERN },
     ];
   },
 };

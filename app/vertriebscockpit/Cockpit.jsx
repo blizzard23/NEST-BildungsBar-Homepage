@@ -405,6 +405,9 @@ export default function Cockpit() {
               <span className={`vc-status vc-status--${status.art || "neutral"}`} role="status" aria-live="polite">
                 {status.text}
               </span>
+              <a className="vc-btn vc-btn--navy vc-btn--sm" href="/ausbildungscheck">
+                Ausbildungscheck
+              </a>
               <button type="button" className="vc-btn vc-btn--navy vc-btn--sm" onClick={() => setZieleOffen(true)}>
                 {Ic.ziel}
                 Ziele

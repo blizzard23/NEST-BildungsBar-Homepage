@@ -1,18 +1,26 @@
 import { NextResponse } from "next/server";
-import { sendeMail, mailKonfiguriert, absender } from "@/lib/mailer";
+import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mailer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { erinnerungsMail, seitenUrl } from "@/lib/veranstaltungMail";
 
-/* Täglicher Cron (siehe vercel.json): schickt allen, die MORGEN einen Termin
-   haben, eine freundliche Erinnerung per E-Mail und (optional) WhatsApp.
+/* Täglicher Cron (siehe vercel.json), zwei voneinander unabhängige Teile:
+   1) Terminbuchungen: allen, die MORGEN einen Beratungstermin haben, eine
+      freundliche Erinnerung per E-Mail und (optional) WhatsApp.
+   2) Veranstaltungen: allen Unternehmen, die zu einer Veranstaltung von
+      MORGEN angemeldet (und nicht abgemeldet) sind, eine Erinnerung mit
+      Abmelde-Button.
    Schutz: Vercel sendet bei gesetztem CRON_SECRET den Header
    "Authorization: Bearer <CRON_SECRET>". */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/* Morgiges Datum nach deutscher Zeit (der Server läuft auf UTC; um 16:00 UTC
+   ist das derselbe Tag, bei manuellen Aufrufen kurz vor Mitternacht nicht). */
 function morgenISO() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  const heute = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+  const [j, m, t] = heute.split("-").map(Number);
+  const d = new Date(Date.UTC(j, m - 1, t + 1));
+  return d.toISOString().slice(0, 10);
 }
 
 /* Telefonnummer grob nach E.164 (für WhatsApp Cloud API, ohne führendes +). */
@@ -69,20 +77,34 @@ async function handle(req) {
   if (!sb) return NextResponse.json({ ok: false, error: "SUPABASE_SERVICE_ROLE_KEY fehlt" }, { status: 503 });
 
   const tag = morgenISO();
+  const kannMailen = mailKonfiguriert();
+  const von = absender("NEST BildungsBar");
+
+  const buchungen = await buchungsErinnerungen(sb, tag, kannMailen, von);
+  const veranstaltungen = await veranstaltungsErinnerungen(sb, tag, kannMailen, von);
+
+  const fehler = buchungen.fehler || veranstaltungen.fehler;
+  return NextResponse.json(
+    { ok: !fehler, tag, anzahl: buchungen.anzahl || 0, mails: buchungen.mails || 0, whatsapps: buchungen.whatsapps || 0, buchungen, veranstaltungen },
+    { status: fehler ? 500 : 200 },
+  );
+}
+
+const IST_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/* 1) Beratungstermine (Tabelle buchungen) */
+async function buchungsErinnerungen(sb, tag, kannMailen, von) {
   const { data: termine, error } = await sb
     .from("buchungen").select("*")
     .eq("datum", tag).is("erinnert_am", null);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  if (!termine || !termine.length) return NextResponse.json({ ok: true, tag, anzahl: 0 });
-
-  const kannMailen = mailKonfiguriert();
-  const von = absender("NEST BildungsBar");
+  if (error) return { fehler: error.message };
+  if (!termine || !termine.length) return { anzahl: 0, mails: 0, whatsapps: 0 };
 
   let mails = 0, whatsapps = 0;
   for (const t of termine) {
     const wann = (t.datum_text || t.datum) + " um " + t.uhrzeit + " in " + t.standort;
 
-    if (kannMailen && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.email || "")) {
+    if (kannMailen && IST_EMAIL.test(t.email || "")) {
       const text = [
         "Hallo " + t.name + ",", "",
         "kleine Erinnerung: morgen ist dein Termin bei der NEST BildungsBar 🎉", "",
@@ -102,6 +124,38 @@ async function handle(req) {
 
     await sb.from("buchungen").update({ erinnert_am: new Date().toISOString().slice(0, 10) }).eq("id", t.id);
   }
+  return { anzahl: termine.length, mails, whatsapps };
+}
 
-  return NextResponse.json({ ok: true, tag, anzahl: termine.length, mails, whatsapps });
+/* 2) Veranstaltungen (Tabelle veranstaltung_anmeldungen).
+   erinnert_am wird nur nach erfolgreichem Versand gesetzt: Ein zweiter
+   Aufruf am selben Tag holt fehlgeschlagene Mails nach, ohne jemanden
+   doppelt zu erinnern. */
+async function veranstaltungsErinnerungen(sb, tag, kannMailen, von) {
+  const { data: evs, error } = await sb.from("veranstaltungen").select("*").eq("datum", tag);
+  if (error) return { fehler: error.message };
+  if (!evs || !evs.length) return { veranstaltungen: 0, anmeldungen: 0, mails: 0 };
+
+  const { data: anmeldungen, error: anErr } = await sb
+    .from("veranstaltung_anmeldungen").select("*")
+    .in("veranstaltung_id", evs.map((e) => e.id))
+    .is("abgemeldet_am", null).is("erinnert_am", null);
+  if (anErr) return { fehler: anErr.message };
+
+  const evMap = Object.fromEntries(evs.map((e) => [e.id, e]));
+  const basis = seitenUrl();
+  let mails = 0, fehlgeschlagen = 0;
+  for (const a of anmeldungen || []) {
+    if (!kannMailen || !IST_EMAIL.test(a.email || "")) continue;
+    const mail = erinnerungsMail({ ev: evMap[a.veranstaltung_id], anmeldung: a, basis });
+    try {
+      await sendeMail({ from: von, to: a.email, replyTo: empfaengerTeam(), subject: mail.subject, text: mail.text, html: mail.html });
+      mails++;
+      await sb.from("veranstaltung_anmeldungen").update({ erinnert_am: new Date().toISOString() }).eq("id", a.id);
+    } catch (e) {
+      fehlgeschlagen++;
+      console.error("Veranstaltungs-Erinnerung an", a.email, "fehlgeschlagen –", e?.message);
+    }
+  }
+  return { veranstaltungen: evs.length, anmeldungen: (anmeldungen || []).length, mails, fehlgeschlagen };
 }

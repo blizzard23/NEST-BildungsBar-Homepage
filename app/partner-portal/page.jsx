@@ -187,6 +187,8 @@ export default function PartnerPortal() {
   const [gutscheinStand, setGutscheinStand] = useState(0); // neu laden, wenn sich die Partner-Zuordnung ändert
   const [stellen, setStellen] = useState([]);
   const [events, setEvents] = useState([]);
+  const [meineAnmeldungen, setMeineAnmeldungen] = useState([]); // eigene, nicht abgemeldete Veranstaltungs-Anmeldungen
+  const [abmeldeBusy, setAbmeldeBusy] = useState(null);          // ID der Anmeldung, die gerade abgemeldet wird
   const [messeTermine, setMesseTermine] = useState([]); // kommende NEST-Explore-Termine (live aus Supabase)
   const [nestplaySpiele, setNestplaySpiele] = useState(0);
   const [nestplayGames, setNestplayGames] = useState([]);
@@ -344,7 +346,31 @@ export default function PartnerPortal() {
     setMesseBuchungen(mb || []);
   }, [isAdmin]); // eslint-disable-line
 
+  /* Eigene Anmeldungen zu Veranstaltungen: eingeloggt angemeldet (partner_id)
+     oder mit der Adresse des Zugangs. RLS liefert Partnern nur diese; der
+     Admin sieht alle, deshalb hier zusätzlich filtern. */
+  const ladeMeineAnmeldungen = useCallback(async () => {
+    if (!supabase || !session) return;
+    const { data, error } = await supabase
+      .from("veranstaltung_anmeldungen")
+      .select("id, veranstaltung_id, name, email, personen, begleitpersonen, abmelde_token, partner_id")
+      .is("abgemeldet_am", null);
+    if (error) return; // z. B. Migration veranstaltung_erinnerung_abmeldung fehlt noch
+    const uid = session.user.id;
+    const mail = (session.user.email || "").toLowerCase();
+    setMeineAnmeldungen((data || []).filter((a) => a.partner_id === uid || (a.email || "").toLowerCase() === mail));
+  }, [session]);
+
   useEffect(() => { if (session) ladeDaten(); }, [session, ladeDaten]);
+  // Angemeldet wird in einem neuen Tab (/veranstaltungen/…): Beim Zurückkehren
+  // ins Portal den Stand neu holen, damit die Karte gleich „angemeldet" zeigt.
+  useEffect(() => {
+    if (!session) return;
+    ladeMeineAnmeldungen();
+    const wiederDa = () => { if (document.visibilityState === "visible") ladeMeineAnmeldungen(); };
+    document.addEventListener("visibilitychange", wiederDa);
+    return () => document.removeEventListener("visibilitychange", wiederDa);
+  }, [session, ladeMeineAnmeldungen]);
   useEffect(() => { if (isAdmin) ladeAdmin(); }, [isAdmin, ladeAdmin]);
 
   // NESTplay-Unternehmen und NEST-Partner für die Auswahl laden (Registrierung + Konto-Bereich)
@@ -409,7 +435,7 @@ export default function PartnerPortal() {
       setRegBusy(false);
     }
   }
-  async function logout() { await supabase.auth.signOut(); setStellen([]); setEvents([]); setAdminEvents([]); setAdminPosts([]); setBuchungen([]); setAnmeldungen([]); setAdminMesseTermine([]); setMesseBuchungen([]); setNestplayGames([]); setNestplaySpiele(0); setNetzStellen(0); setNetzSpiele(0); setAlarmProfil(null); setNurPassende(false); }
+  async function logout() { await supabase.auth.signOut(); setStellen([]); setEvents([]); setMeineAnmeldungen([]); setAdminEvents([]); setAdminPosts([]); setBuchungen([]); setAnmeldungen([]); setAdminMesseTermine([]); setMesseBuchungen([]); setNestplayGames([]); setNestplaySpiele(0); setNetzStellen(0); setNetzSpiele(0); setAlarmProfil(null); setNurPassende(false); }
 
   // ---- Konto: Unternehmensname & Passwort ändern ----
   async function firmaSpeichern(e) {
@@ -650,6 +676,28 @@ export default function PartnerPortal() {
     setEvUploading(false);
   }
   async function eventLoeschen(id, titel) { if (!bestaetigeLoeschen(titel || "Veranstaltung")) return; await supabase.from("veranstaltungen").delete().eq("id", id); toast("Veranstaltung gelöscht"); ladeAdmin(); ladeDaten(); }
+  // Partner: von einer Veranstaltung abmelden (gleicher Weg wie der Link in der Mail)
+  async function veranstaltungAbmelden(a, v) {
+    const wer = a.name ? " (" + a.name + ")" : "";
+    if (!window.confirm(`Von „${v.titel}"${wer} abmelden? Das NEST-Team wird informiert.`)) return;
+    setAbmeldeBusy(a.id);
+    try {
+      const res = await fetch("/api/veranstaltung-abmeldung", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: a.abmelde_token, quelle: "portal" }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) { toast(out.error || "Abmelden hat nicht geklappt."); return; }
+      toast(out.mailed ? "Abgemeldet ✅ Die Bestätigung kommt per E-Mail." : "Abgemeldet ✅");
+      setMeineAnmeldungen((liste) => liste.filter((x) => x.id !== a.id));
+      ladeMeineAnmeldungen();
+      if (isAdmin) ladeAdmin();
+    } catch (e) {
+      toast("Keine Verbindung zum Server. Bitte versuch es gleich noch einmal.");
+    } finally {
+      setAbmeldeBusy(null);
+    }
+  }
   async function anmeldungLoeschen(id, firma) { if (!bestaetigeLoeschen("Anmeldung von " + (firma || "Unternehmen"))) return; await supabase.from("veranstaltung_anmeldungen").delete().eq("id", id); toast("Anmeldung gelöscht"); ladeAdmin(); }
   function linkKopieren(pfad) {
     const url = (typeof window !== "undefined" ? window.location.origin : "") + pfad;
@@ -1182,8 +1230,10 @@ export default function PartnerPortal() {
                   </UnterKopf>
               {events.length ? (
                 <div className="va-grid">
-                  {events.map((v) => (
-                    <div className="va-card" key={v.id}>
+                  {events.map((v) => {
+                    const meine = meineAnmeldungen.filter((a) => a.veranstaltung_id === v.id);
+                    return (
+                    <div className={"va-card" + (meine.length ? " va-card--angemeldet" : "")} key={v.id}>
                       {v.bild_url ? (
                         <img className="va-card-img" src={v.bild_url} alt={v.titel} loading="lazy" />
                       ) : (
@@ -1194,16 +1244,34 @@ export default function PartnerPortal() {
                       <div className="va-card-body">
                         <span className="va-card-meta">{kartenDatum(v.datum)}{v.uhrzeit ? " · " + v.uhrzeit : ""}</span>
                         <h4 className="va-card-titel">{v.titel}</h4>
-                        <p className="va-card-teaser">{teaser(v.beschreibung)}</p>
+                        {meine.length ? (
+                          <div className="va-card-status">
+                            <span className="va-card-status-titel">✓ Ihr seid angemeldet</span>
+                            {meine.map((a) => {
+                              const begleit = (Array.isArray(a.begleitpersonen) ? a.begleitpersonen : []).filter((bp) => bp && bp.trim());
+                              return (
+                                <div className="va-card-status-zeile" key={a.id}>
+                                  <span>{a.name}{begleit.length ? " + " + begleit.join(", ") : ""}</span>
+                                  <button type="button" className="va-card-abmelden" onClick={() => veranstaltungAbmelden(a, v)} disabled={abmeldeBusy === a.id}>
+                                    {abmeldeBusy === a.id ? "…" : "Abmelden"}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="va-card-teaser">{teaser(v.beschreibung)}</p>
+                        )}
                         <a
-                          className="btn btn-primary va-card-btn"
+                          className={"btn " + (meine.length ? "btn-outline" : "btn-primary") + " va-card-btn"}
                           href={"/veranstaltungen/" + (v.slug || v.id)}
                           target="_blank"
                           rel="noopener"
-                        >Details &amp; Anmeldung ↗</a>
+                        >{meine.length ? "Details ↗" : <>Details &amp; Anmeldung ↗</>}</a>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : <p style={{ color: "var(--text-soft)" }}>Aktuell sind keine Veranstaltungen eingetragen.</p>}
                 </div>
@@ -1591,7 +1659,7 @@ export default function PartnerPortal() {
                   ) : <p style={{ color: "var(--text-soft)", marginBottom: "32px" }}>Noch keine Veranstaltungen.</p>}
 
                   {/* Anmeldungen von Unternehmen zu Veranstaltungen */}
-                  <h3 style={{ fontSize: "18px", fontWeight: 800, color: "var(--navy)", margin: "0 0 12px" }}>Anmeldungen zu Veranstaltungen ({anmeldungen.length})</h3>
+                  <h3 style={{ fontSize: "18px", fontWeight: 800, color: "var(--navy)", margin: "0 0 12px" }}>Anmeldungen zu Veranstaltungen ({anmeldungen.filter((a) => !a.abgemeldet_am).length})</h3>
                   {anmeldungen.length ? (() => {
                     const evMap = {};
                     adminEvents.forEach((v) => { evMap[v.id] = v; });
@@ -1604,29 +1672,40 @@ export default function PartnerPortal() {
                     return (
                       <div style={{ marginBottom: "32px" }}>
                         {keys.map((k) => {
-                          const list = groups[k];
+                          // Abgemeldete bleiben sichtbar (ausgegraut, unten), zählen aber nicht mit
+                          const aktiv = groups[k].filter((a) => !a.abgemeldet_am);
+                          const abgemeldet = groups[k].filter((a) => a.abgemeldet_am);
+                          const list = [...aktiv, ...abgemeldet];
                           const ev = evMap[k];
-                          const personen = list.reduce((s, a) => s + (a.personen || 1), 0);
+                          const personen = aktiv.reduce((s, a) => s + (a.personen || 1), 0);
                           return (
                             <div className="card" key={k} style={{ marginBottom: "16px" }}>
                               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px", borderBottom: "2px solid var(--line)", paddingBottom: "10px", marginBottom: "10px" }}>
                                 <h3 style={{ margin: 0 }}>{ev ? ev.titel : "Veranstaltung"}{ev && ev.datum ? <span style={{ fontWeight: 600, color: "var(--text-mute)" }}> · {ev.datum}{ev.uhrzeit ? " · " + ev.uhrzeit : ""}{ev.ort ? " · " + ev.ort : ""}</span> : null}</h3>
                                 <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                                  <span style={{ fontWeight: 800, color: "var(--gold-dark)" }}>{list.length} {list.length === 1 ? "Unternehmen" : "Unternehmen"} · {personen} {personen === 1 ? "Person" : "Personen"}</span>
-                                  <button className="btn btn-outline" style={{ padding: "6px 14px" }} onClick={() => namensschilderExport(ev, list)}>Namensschilder (CSV)</button>
+                                  <span style={{ fontWeight: 800, color: "var(--gold-dark)" }}>{aktiv.length} Unternehmen · {personen} {personen === 1 ? "Person" : "Personen"}{abgemeldet.length ? <span style={{ color: "var(--text-mute)" }}> · {abgemeldet.length} abgemeldet</span> : null}</span>
+                                  <button className="btn btn-outline" style={{ padding: "6px 14px" }} onClick={() => namensschilderExport(ev, aktiv)} disabled={!aktiv.length}>Namensschilder (CSV)</button>
                                 </div>
                               </div>
                               {list.map((a) => {
                                 const begleit = (Array.isArray(a.begleitpersonen) ? a.begleitpersonen : []).filter((bp) => bp && bp.trim());
+                                const hinweise = [
+                                  a.partner_id ? "über das Partner-Portal" : null,
+                                  a.erinnert_am ? "Erinnerung verschickt am " + new Date(a.erinnert_am).toLocaleDateString("de-DE") : null,
+                                ].filter(Boolean);
                                 return (
-                                <div key={a.id} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
+                                <div key={a.id} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "10px 0", borderBottom: "1px solid var(--line)", opacity: a.abgemeldet_am ? 0.6 : 1 }}>
                                   <div>
-                                    <p style={{ margin: "0 0 2px", fontWeight: 700, color: "var(--navy)" }}>{a.firma} <span style={{ fontWeight: 600, color: "var(--text-mute)" }}>· {a.personen || 1} {(a.personen || 1) === 1 ? "Person" : "Personen"}</span></p>
+                                    <p style={{ margin: "0 0 2px", fontWeight: 700, color: "var(--navy)" }}>
+                                      <span style={a.abgemeldet_am ? { textDecoration: "line-through" } : undefined}>{a.firma}</span> <span style={{ fontWeight: 600, color: "var(--text-mute)" }}>· {a.personen || 1} {(a.personen || 1) === 1 ? "Person" : "Personen"}</span>
+                                      {a.abgemeldet_am ? <span className="badge ampel-badge ampel-rot" style={{ marginLeft: "8px", verticalAlign: "middle" }}>abgemeldet am {new Date(a.abgemeldet_am).toLocaleDateString("de-DE")}</span> : null}
+                                    </p>
                                     <p style={{ margin: 0, fontSize: "14px", color: "var(--text-soft)" }}>
                                       {a.name}{a.email ? <> · <a href={`mailto:${a.email}`}>{a.email}</a></> : ""}{a.telefon ? <> · <a href={`tel:${a.telefon}`}>{a.telefon}</a></> : ""}
                                     </p>
                                     {begleit.length ? <p style={{ margin: "2px 0 0", fontSize: "13px", color: "var(--text-soft)" }}>Begleitung: {begleit.join(", ")}</p> : null}
                                     {a.nachricht ? <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--text-soft)" }}>„{a.nachricht}"</p> : null}
+                                    {hinweise.length ? <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--text-mute)" }}>{hinweise.join(" · ")}</p> : null}
                                   </div>
                                   <button className="btn btn-danger" style={{ flexShrink: 0, alignSelf: "flex-start" }} onClick={() => anmeldungLoeschen(a.id, a.firma)}>Löschen</button>
                                 </div>

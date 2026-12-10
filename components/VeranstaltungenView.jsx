@@ -10,6 +10,10 @@ const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 const MAX_PERSONEN = 2;
 const ANMELDUNG_LEER = { firma: "", name: "", email: "", telefon: "", personen: 1, begleitpersonen: ["", ""], nachricht: "" };
+// Im Partner-Portal eingeloggt? Dann Unternehmen und E-Mail vorausfüllen.
+function leeresFormular(partner) {
+  return partner ? { ...ANMELDUNG_LEER, firma: partner.firma, email: partner.email } : ANMELDUNG_LEER;
+}
 
 function isoDay(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -46,6 +50,20 @@ export default function VeranstaltungenView({ initialEventId = null }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  // Eingeloggtes Partner-Portal-Konto (gleiche Domain, Sitzung aus dem Browser):
+  // Anmeldungen werden dem Konto zugeordnet und erscheinen im Portal.
+  const [partner, setPartner] = useState(null);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      const u = data && data.session && data.session.user;
+      if (u) setPartner({ email: u.email || "", firma: String((u.user_metadata && u.user_metadata.firma) || "").trim() });
+    });
+  }, []);
+  useEffect(() => {
+    if (!partner) return;
+    setForm((f) => ({ ...f, firma: f.firma || partner.firma, email: f.email || partner.email }));
+  }, [partner]);
 
   const laden = useCallback(async () => {
     if (!supabase) { setLoading(false); return; }
@@ -91,11 +109,11 @@ export default function VeranstaltungenView({ initialEventId = null }) {
     const [j, m, t] = String(ev.datum).split("-").map(Number);
     setCursor({ jahr: j, monat: m - 1 });
     setSelectedDay(`${j}-${String(m).padStart(2, "0")}-${String(t).padStart(2, "0")}`);
-    setAktivesEvent(ev); setForm(ANMELDUNG_LEER); setMsg(""); setErr("");
+    setAktivesEvent(ev); setForm(leeresFormular(partner)); setMsg(""); setErr("");
     if (typeof document !== "undefined") {
       setTimeout(() => { const el = document.getElementById("anmeldung-form"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 120);
     }
-  }, [autoOpened, initialEventId, loading, events]);
+  }, [autoOpened, initialEventId, loading, events]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Events nach Tag gruppieren (für die Kalender-Markierung)
   const proTag = useMemo(() => {
@@ -135,7 +153,7 @@ export default function VeranstaltungenView({ initialEventId = null }) {
   }
 
   function anmeldenOeffnen(ev) {
-    setAktivesEvent(ev); setForm(ANMELDUNG_LEER); setMsg(""); setErr("");
+    setAktivesEvent(ev); setForm(leeresFormular(partner)); setMsg(""); setErr("");
     if (typeof document !== "undefined") {
       setTimeout(() => { const el = document.getElementById("anmeldung-form"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 30);
     }
@@ -167,13 +185,20 @@ export default function VeranstaltungenView({ initialEventId = null }) {
     };
     // Über die API speichern – dort wird zusätzlich die Bestätigungsmail mit
     // Kalender-Anhang (.ics) verschickt.
-    let ok = false, mailed = false;
+    let ok = false, mailed = false, imPortal = false;
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (partner && supabase) {
+        // frisches Zugangs-Token (getSession erneuert ein abgelaufenes)
+        const { data } = await supabase.auth.getSession();
+        const t = data && data.session && data.session.access_token;
+        if (t) headers.Authorization = "Bearer " + t;
+      }
       const res = await fetch("/api/veranstaltung-anmeldung", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(eintrag),
+        method: "POST", headers, body: JSON.stringify(eintrag),
       });
       const out = await res.json().catch(() => ({}));
-      ok = res.ok && out.ok; mailed = !!out.mailed;
+      ok = res.ok && out.ok; mailed = !!out.mailed; imPortal = !!out.portal;
       if (!ok) { setErr("Anmeldung fehlgeschlagen: " + (out.error || res.status)); }
     } catch (e) {
       // Fallback: direkt in Supabase speichern (ohne E-Mail)
@@ -183,12 +208,13 @@ export default function VeranstaltungenView({ initialEventId = null }) {
     }
     setBusy(false);
     if (!ok) return;
-    setMsg(mailed
-      ? "Danke! Eure Anmeldung ist bestätigt – wir haben euch eine E-Mail mit dem Kalender-Termin geschickt."
-      : "Danke! Eure Anmeldung ist eingegangen – wir melden uns mit allen Details.");
-    setForm(ANMELDUNG_LEER);
+    setMsg((mailed
+      ? "Danke! Eure Anmeldung ist bestätigt – wir haben euch eine E-Mail mit dem Kalender-Termin geschickt. Am Vortag erinnern wir euch noch einmal."
+      : "Danke! Eure Anmeldung ist eingegangen – wir melden uns mit allen Details.")
+      + (imPortal ? " Ihr findet sie auch im Partner-Portal und könnt euch dort wieder abmelden." : ""));
+    setForm(leeresFormular(partner));
     setAnzahl((a) => ({ ...a, [aktivesEvent.id]: (a[aktivesEvent.id] || 0) + 1 }));
-    setTimeout(() => setAktivesEvent(null), 2600);
+    setTimeout(() => setAktivesEvent(null), 6000); // Zeit zum Lesen der Bestätigung
   }
 
   return (
@@ -322,6 +348,9 @@ export default function VeranstaltungenView({ initialEventId = null }) {
                       </div>
                       <button type="button" className="kal-nav" aria-label="Schließen" onClick={() => setAktivesEvent(null)}>×</button>
                     </div>
+                    {partner ? (
+                      <p className="bb-small" style={{ margin: "14px 0 0" }}>Ihr seid im Partner-Portal eingeloggt{partner.firma ? " (" + partner.firma + ")" : ""}: Die Anmeldung erscheint dort bei der Veranstaltung, dort könnt ihr euch auch wieder abmelden.</p>
+                    ) : null}
                     <form onSubmit={anmeldenSenden} className="bb-form" style={{ marginTop: "22px" }}>
                       <div className="bb-row">
                         <div className="bb-field"><label>Unternehmen *</label><input value={form.firma} onChange={set("firma")} required /></div>

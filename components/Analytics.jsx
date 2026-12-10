@@ -33,5 +33,14 @@ export default function ConsentAnalytics() {
     return () => window.removeEventListener("nest:cookie-consent", onConsent);
   }, []);
 
-  return erlaubt ? <Analytics /> : null;
+  return erlaubt ? <Analytics beforeSend={ohneToken} /> : null;
+}
+
+/* Abmelde-Links aus Mails tragen ein geheimes Token in der URL – das gehört
+   nicht in die Statistik. */
+function ohneToken(event) {
+  if (event.url && event.url.includes("/veranstaltungen/abmelden")) {
+    return { ...event, url: event.url.split("?")[0] };
+  }
+  return event;
 }

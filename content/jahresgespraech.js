@@ -1,6 +1,7 @@
 // Jahresplanungsgespräch 2027: Partnerunternehmen tragen einen Wunschtermin ein
 // und prüfen ihn (components/JahresgespraechBuchung.jsx). Eine Belegung wird
-// nirgends gezeigt; die API gleicht nur diesen Wunsch mit dem Microsoft-Kalender ab.
+// nirgends gezeigt; die API gleicht nur diesen Wunsch mit dem Microsoft-Kalender ab
+// und schlägt, wenn er nicht passt, bis zu drei freie Alternativen vor.
 // Gestaltung nach dem Redesign (public/assets/bb.css) plus jahresgespraech.css.
 // Vorlagen (Mobbin): Calendly / Zoom Scheduler / Shade (Buchungskarte mit
 // Termindetails links, Kalender rechts), Kooperation-Hero (Phone mit schwebenden Hinweisen).
@@ -78,7 +79,7 @@ export const detailsHtml = `
 
           <ol class="jg-steps">
             <li><span class="jg-steps-n">1</span><div><b>Wunschtermin eintragen</b><span>Tag und Uhrzeit zwischen 9 und 16 Uhr.</span></div></li>
-            <li><span class="jg-steps-n">2</span><div><b>Prüfen</b><span>Wir sagen dir sofort, ob der Termin frei ist.</span></div></li>
+            <li><span class="jg-steps-n">2</span><div><b>Prüfen</b><span>Wir sagen dir sofort, ob der Termin frei ist, und schlagen dir sonst freie Alternativen vor.</span></div></li>
             <li><span class="jg-steps-n">3</span><div><b>Buchen</b><span>Daten eintragen, die Kalendereinladung kommt per E-Mail.</span></div></li>
           </ol>
 

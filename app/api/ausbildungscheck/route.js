@@ -1,9 +1,11 @@
 import { antwort, bewerbungstoolFirmen, datenbank, wache } from "@/lib/vertrieb";
 import { JAHR, bereinigen } from "@/lib/ausbildungscheck";
 import { integrationen, ladeCheck, ladeEinstellungen, tabelleFehlt } from "@/lib/ausbildungscheckServer";
+import { ladeTermine } from "@/lib/jahresgespraechServer";
 
 /* Ausbildungscheck (nur mit Login, gleiches Team-Passwort wie das Vertriebscockpit).
    GET     Firmen aus dem Bewerbungstool + alle Checks des Jahres + Einstellungen
+           + über /jahresgespraech gebuchte bzw. angefragte Termine
    POST    { firma }                    legt den Check für dieses Jahr an (oder liefert den vorhandenen)
    PATCH   { id, antworten?, status? }  speichert Antworten bzw. schließt ab / öffnet wieder
    DELETE  { id }                       verwirft einen Check */
@@ -33,10 +35,15 @@ export async function GET(req) {
   if (gesperrt) return gesperrt;
   const db = datenbank();
   try {
-    const [bt, checks, einstellungen] = await Promise.all([
+    const [bt, checks, einstellungen, termine] = await Promise.all([
       bewerbungstoolFirmen(db),
       db.from("ausbildungscheck").select("*").eq("jahr", JAHR),
       ladeEinstellungen(db),
+      // Termine sind eine Zugabe: Fehler hier dürfen die Übersicht nicht blockieren
+      ladeTermine(db).catch((err) => {
+        console.error("/api/ausbildungscheck: Termine nicht ladbar –", err?.message || err);
+        return { termine: [], fehlt: false, fehler: true };
+      }),
     ]);
     if (checks.error) throw checks.error;
 
@@ -53,6 +60,10 @@ export async function GET(req) {
       firmen,
       checks: checks.data.filter((c) => aktiv.has(c.firma)),
       einstellungen,
+      termine: termine.termine,
+      termineHinweis: termine.fehlt
+        ? "Gebuchte Termine können noch nicht angezeigt werden: bitte supabase/jahresgespraech.sql in Supabase ausführen."
+        : termine.fehler ? "Die gebuchten Termine konnten gerade nicht geladen werden." : "",
       integrationen: integrationen(),
       abgerufen: new Date().toISOString(),
     });

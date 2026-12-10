@@ -7,6 +7,7 @@ import Interview from "./Interview";
 import Ergebnis from "./Ergebnis";
 import Auswertung from "./Auswertung";
 import Einstellungen from "./Einstellungen";
+import Termine, { termineNachFirma, terminKurz } from "./Termine";
 import { geheZu } from "./hilfe";
 
 /* Ausbildungscheck – Rahmen der App: Daten laden, Navigation über den
@@ -36,6 +37,7 @@ function routeAusHash(hash) {
     return { name: "interview", id: teile[1], schritt: Math.min(SCHRITTE.length, Math.max(1, Number(teile[2]) || 1)) };
   }
   if (teile[0] === "ergebnis" && teile[1]) return { name: "ergebnis", id: teile[1] };
+  if (teile[0] === "termine") return { name: "termine" };
   if (teile[0] === "auswertung") return { name: "auswertung" };
   if (teile[0] === "einstellungen") return { name: "einstellungen" };
   return { name: "liste" };
@@ -55,6 +57,8 @@ export default function App() {
   const [route, setRoute] = useState({ name: "liste" });
   const [checks, setChecks] = useState({});
   const [basis, setBasis] = useState(null); // { firmen, einstellungen, integrationen }
+  const [termine, setTermine] = useState([]); // Buchungen von /jahresgespraech
+  const [termineHinweis, setTermineHinweis] = useState("");
   const [ladeFehler, setLadeFehler] = useState("");
   const [speicher, setSpeicher] = useState({ art: "", text: "" });
   const [hinweis, setHinweis] = useState("");
@@ -203,6 +207,8 @@ export default function App() {
         return neu;
       });
       setBasis({ firmen: j.firmen, einstellungen: j.einstellungen, integrationen: j.integrationen });
+      setTermine(Array.isArray(j.termine) ? j.termine : []);
+      setTermineHinweis(j.termineHinweis || "");
       if (offen.current.size) speichernBald(300);
     } catch {
       setLadeFehler("Keine Verbindung. Bitte erneut versuchen.");
@@ -210,7 +216,7 @@ export default function App() {
   }, [speichernBald]);
 
   useEffect(() => {
-    if (route.name === "liste" || route.name === "auswertung" || !basis) laden();
+    if (route.name === "liste" || route.name === "termine" || route.name === "auswertung" || !basis) laden();
   }, [route.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- Aktionen ---------- */
@@ -229,7 +235,16 @@ export default function App() {
     try {
       person = localStorage.getItem(LETZTE_PERSON) || "";
     } catch {}
-    const antworten = { meta: { datum: heute(), gefuehrtVon: person || undefined, name: f.kontakt || undefined } };
+    // Gebuchter Termin: Datum und Ansprechperson aus der Buchung übernehmen
+    const termin = terminVonFirma.get(f.firma);
+    const gebucht = termin?.status === "gebucht";
+    const antworten = {
+      meta: {
+        datum: gebucht ? termin.datum : heute(),
+        gefuehrtVon: person || undefined,
+        name: (gebucht && termin.name) || f.kontakt || undefined,
+      },
+    };
     try {
       const res = await fetch("/api/ausbildungscheck", {
         method: "POST",
@@ -277,6 +292,21 @@ export default function App() {
     geheZu("");
   }
 
+  /* Termin zuordnen, als gebucht markieren oder entfernen */
+  async function terminAendern(id, neu) {
+    const res = await fetch("/api/ausbildungscheck/termine", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...neu }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error("Abgemeldet – bitte Seite neu laden und anmelden");
+    if (!res.ok) throw new Error(j.error || "Nicht gespeichert.");
+    setTermine((prev) =>
+      j.termin.status === "abgesagt" ? prev.filter((t) => t.id !== id) : prev.map((t) => (t.id === id ? j.termin : t))
+    );
+  }
+
   async function abmelden() {
     if (offen.current.size) await speichernJetzt();
     await fetch("/api/vertrieb/logout", { method: "POST" }).catch(() => {});
@@ -290,6 +320,7 @@ export default function App() {
   };
 
   /* ---------- Ansicht ---------- */
+  const terminVonFirma = useMemo(() => termineNachFirma(termine), [termine]);
   const firmaVon = useMemo(() => {
     const m = new Map((basis?.firmen || []).map((f) => [f.firma, f]));
     return (c) => m.get(c?.firma) || { firma: c?.firma, name: c?.firma || "" };
@@ -358,7 +389,7 @@ export default function App() {
 
   return (
     <main className="vc ac">
-      <Kopf route={route} abmelden={abmelden} speicher={speicher} />
+      <Kopf route={route} abmelden={abmelden} speicher={speicher} anzahlTermine={termine.length} />
       <div className="ac-wrap ac-inhalt">
         {ladeFehler ? <p className="ac-fehlerbox" role="alert">{ladeFehler}</p> : null}
         {route.name === "auswertung" ? (
@@ -369,17 +400,34 @@ export default function App() {
             integrationen={basis.integrationen}
             gespeichert={(e) => setBasis((b) => ({ ...b, einstellungen: e }))}
           />
+        ) : route.name === "termine" ? (
+          <Termine
+            termine={termine}
+            firmen={basis.firmen}
+            checks={checks}
+            hinweis={hinweis || termineHinweis}
+            onStart={starten}
+            aendern={terminAendern}
+          />
         ) : (
-          <Liste firmen={basis.firmen} checks={checks} onStart={starten} hinweis={hinweis} />
+          <Liste
+            firmen={basis.firmen}
+            checks={checks}
+            onStart={starten}
+            hinweis={hinweis || termineHinweis}
+            terminVon={terminVonFirma}
+            ohneZuordnung={termine.filter((t) => !t.firma || !basis.firmen.some((f) => f.firma === t.firma)).length}
+          />
         )}
       </div>
     </main>
   );
 }
 
-function Kopf({ route, abmelden, speicher }) {
+function Kopf({ route, abmelden, speicher, anzahlTermine }) {
   const tabs = [
     ["", "Gespräche", "liste"],
+    ["termine", "Termine", "termine", anzahlTermine],
     ["auswertung", "Auswertung", "auswertung"],
     ["einstellungen", "Preise & Regeln", "einstellungen"],
   ];
@@ -403,9 +451,10 @@ function Kopf({ route, abmelden, speicher }) {
           </div>
         </div>
         <nav className="ac-tabs" aria-label="Bereiche">
-          {tabs.map(([pfad, text, name]) => (
+          {tabs.map(([pfad, text, name, zahl]) => (
             <a key={name} href={`#/${pfad}`} className={`ac-tab${route.name === name ? " is-an" : ""}`} aria-current={route.name === name ? "page" : undefined}>
               {text}
+              {zahl ? <span className="ac-tab-zahl">{zahl}</span> : null}
             </a>
           ))}
         </nav>
@@ -416,27 +465,35 @@ function Kopf({ route, abmelden, speicher }) {
 
 const STATUS_FILTER = [
   ["alle", "Alle"],
+  ["termin", "Termin gebucht"],
   ["offen", "Noch offen"],
   ["entwurf", "In Arbeit"],
   ["abgeschlossen", "Abgeschlossen"],
 ];
 
-function Liste({ firmen, checks, onStart, hinweis }) {
+function Liste({ firmen, checks, onStart, hinweis, terminVon, ohneZuordnung }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("alle");
   const nachFirma = useMemo(() => new Map(Object.values(checks).map((c) => [c.firma, c])), [checks]);
   const statusVon = (f) => nachFirma.get(f.firma)?.status || "offen";
-  const zaehler = { alle: firmen.length, offen: 0, entwurf: 0, abgeschlossen: 0 };
-  for (const f of firmen) zaehler[statusVon(f)]++;
+  const gebuchtVon = (f) => (terminVon.get(f.firma)?.status === "gebucht" ? terminVon.get(f.firma) : null);
+  const zaehler = { alle: firmen.length, termin: 0, offen: 0, entwurf: 0, abgeschlossen: 0 };
+  for (const f of firmen) {
+    zaehler[statusVon(f)]++;
+    if (gebuchtVon(f)) zaehler.termin++;
+  }
 
   const suche = q.trim().toLowerCase();
   const sichtbar = firmen
-    .filter((f) => filter === "alle" || statusVon(f) === filter)
+    .filter((f) => filter === "alle" || (filter === "termin" ? Boolean(gebuchtVon(f)) : statusVon(f) === filter))
     .filter((f) => !suche || `${f.name} ${f.ort || ""} ${f.kontakt || ""}`.toLowerCase().includes(suche))
     .sort((a, b) => {
-      // in Arbeit zuerst, dann noch offen, dann abgeschlossen
+      // in Arbeit zuerst, dann noch offen, dann abgeschlossen;
+      // innerhalb davon Partner mit gebuchtem Termin vorn (nächster zuerst)
       const rang = { entwurf: 0, offen: 1, abgeschlossen: 2 };
-      return rang[statusVon(a)] - rang[statusVon(b)] || a.name.localeCompare(b.name, "de");
+      const ta = gebuchtVon(a), tb = gebuchtVon(b);
+      const termin = ta && tb ? `${ta.datum} ${ta.uhrzeit}`.localeCompare(`${tb.datum} ${tb.uhrzeit}`) : ta ? -1 : tb ? 1 : 0;
+      return rang[statusVon(a)] - rang[statusVon(b)] || termin || a.name.localeCompare(b.name, "de");
     });
 
   return (
@@ -455,6 +512,15 @@ function Liste({ firmen, checks, onStart, hinweis }) {
         </div>
       </div>
       {hinweis ? <p className="ac-fehlerbox" role="alert">{hinweis}</p> : null}
+      {ohneZuordnung ? (
+        <p className="ac-infobox">
+          {Ic.kalender}
+          <span>
+            {ohneZuordnung === 1 ? "1 Termin von der Website ist" : `${ohneZuordnung} Termine von der Website sind`} noch keinem Partner zugeordnet.{" "}
+            <a href="#/termine">Unter „Termine“ zuordnen</a>
+          </span>
+        </p>
+      ) : null}
 
       {sichtbar.length ? (
         <ul className="ac-liste">
@@ -463,6 +529,7 @@ function Liste({ firmen, checks, onStart, hinweis }) {
             const st = statusVon(f);
             const fs = c ? fortschritt(c.antworten) : null;
             const meta = c?.antworten?.meta || {};
+            const termin = terminVon.get(f.firma);
             return (
               <li key={f.firma}>
                 <button type="button" className="ac-zeile" onClick={() => onStart(f)}>
@@ -471,6 +538,12 @@ function Liste({ firmen, checks, onStart, hinweis }) {
                     <small>
                       {[f.ort, f.kontakt].filter(Boolean).join(" · ") || "Keine Angaben im Bewerbungstool"}
                     </small>
+                    {termin ? (
+                      <span className={`ac-termin-badge ac-termin-badge--${termin.status}`}>
+                        {Ic.kalender}
+                        {termin.status === "gebucht" ? "Termin" : "Wunschtermin angefragt"}: {terminKurz(termin)}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="ac-zeile-info">
                     {c ? (
@@ -494,7 +567,11 @@ function Liste({ firmen, checks, onStart, hinweis }) {
         </ul>
       ) : (
         <p className="ac-leerhinweis">
-          {firmen.length ? "Keine Partner für diese Auswahl." : "Im Bewerbungstool stehen noch keine Unternehmen."}
+          {!firmen.length
+            ? "Im Bewerbungstool stehen noch keine Unternehmen."
+            : filter === "termin"
+            ? "Noch kein Partner hat über die Website ein Jahresgespräch gebucht."
+            : "Keine Partner für diese Auswahl."}
         </p>
       )}
     </>

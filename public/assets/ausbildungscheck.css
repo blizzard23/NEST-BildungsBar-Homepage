@@ -448,6 +448,60 @@
 .ac-verbindungen b { min-width: 90px; color: var(--ac-navy); }
 .ac-einstellungen-fuss { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 14px 0; background: var(--ac-band); }
 
+/* ---------- Termine von /jahresgespraech ---------- */
+.ac-tab-zahl { margin-left: 8px; min-width: 22px; padding: 1px 7px; border-radius: 9999px; background: rgba(255,255,255,0.16); font-size: 12.5px; text-align: center; color: inherit; }
+.ac-tab.is-an .ac-tab-zahl { background: var(--ac-navy); color: #fff; }
+
+/* Kennzeichen in der Gesprächsliste */
+.ac-termin-badge {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 10px 3px 8px;
+  border-radius: 9999px; font-size: 13px; font-weight: 600; line-height: 1.4;
+}
+.ac-termin-badge svg { width: 15px; height: 15px; flex-shrink: 0; }
+.ac-termin-badge--gebucht { background: #e6f4ec; color: #1f7a4d; }
+.ac-termin-badge--angefragt { background: var(--ac-gold-soft); color: var(--ac-hl); }
+
+.ac-infobox {
+  display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px;
+  background: var(--ac-gold-soft); color: var(--ac-navy); font-size: 15px; line-height: 1.45;
+}
+.ac-infobox svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; color: var(--ac-hl); }
+.ac-infobox a { color: var(--ac-navy); font-weight: 700; }
+
+/* Reiter "Termine" */
+.ac-termine-zahlen { flex: 1 1 260px; margin: 0; font-size: 15.5px; color: var(--ac-text); }
+.ac-termine-zahlen b { color: var(--ac-navy); }
+.ac-termine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ac-termine-zwischen { margin: 28px 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ac-muted) !important; }
+.ac-termin-karte {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(240px, 300px); align-items: start; gap: 16px 22px;
+  padding: 18px 20px; background: #fff; border: 1px solid var(--ac-line); border-radius: 16px;
+}
+.ac-termin-karte.is-ohne { border-color: #f1d48a; }
+.ac-termin-karte.is-vorbei { opacity: .72; }
+.ac-termin-wann { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--ac-band); }
+.ac-termin-wann b { font-size: 15.5px; font-weight: 700; color: var(--ac-navy); white-space: nowrap; }
+.ac-termin-wann span { font-size: 14px; color: var(--ac-text); white-space: nowrap; }
+.ac-termin-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ac-termin-titel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ac-termin-titel b { font-size: 17px; font-weight: 700; color: var(--ac-navy); overflow-wrap: anywhere; }
+.ac-termin-text small { font-size: 14px; line-height: 1.45; color: var(--ac-muted); overflow-wrap: anywhere; }
+.ac-termin-text a { color: var(--ac-navy); }
+.ac-termin-warn { color: var(--ac-hl) !important; font-weight: 600; }
+.ac-termin-notiz { margin: 4px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--ac-band); font-size: 14px; line-height: 1.5; color: var(--ac-text); white-space: pre-line; }
+.ac-termin-aktionen { display: flex; flex-direction: column; gap: 10px; }
+.ac-termin-zuordnung { display: flex; flex-direction: column; gap: 4px; }
+.ac-termin-zuordnung span { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ac-muted); }
+.ac-termin-zuordnung select {
+  width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--ac-line-2); border-radius: 12px;
+  background: #fff; color: var(--ac-navy); font-family: inherit;
+}
+.ac-termin-zuordnung select:focus { outline: none; border-color: var(--ac-gold); box-shadow: 0 0 0 3px rgba(239,165,0,0.22); }
+.ac-termin-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-termin-knoepfe .vc-btn:disabled { opacity: .5; cursor: default; }
+.ac-termine-fuss { display: flex; align-items: flex-start; gap: 8px; margin: 22px 0 0; font-size: 14px; line-height: 1.5; color: var(--ac-muted); }
+.ac-termine-fuss svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+
 /* ---------- Leer- und Fehlerzustände ---------- */
 .ac-leer { padding-top: 80px; padding-bottom: 80px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .ac-leer-karte { padding: 48px 24px; text-align: center; background: #fff; border: 1px dashed var(--ac-line-2); border-radius: 20px; }
@@ -467,6 +521,9 @@
   .ac-blatt { padding: 30px 26px 26px; }
   .ac-zweispaltig { grid-template-columns: 1fr; }
   .ac-ileiste .vc-status { display: none; }
+  .ac-termin-karte { grid-template-columns: 160px minmax(0, 1fr); }
+  .ac-termin-aktionen { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+  .ac-termin-zuordnung { flex: 1 1 260px; }
 }
 @media screen and (max-width: 760px) {
   .ac-wrap { padding: 0 16px; }
@@ -478,6 +535,8 @@
   .ac-profil-balken { grid-column: 1 / -1; grid-row: 2; }
   .ac-zeile { grid-template-columns: minmax(0, 1fr) auto; }
   .ac-zeile-info { display: none; }
+  .ac-termin-karte { grid-template-columns: 1fr; }
+  .ac-termin-wann { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
   .ac-offen-liste li { grid-template-columns: minmax(0, 1fr) auto; }
   .ac-offen-preis { grid-column: 2; }
   .ac-nur-breit { display: none; }

@@ -76,6 +76,12 @@ export const Ic = {
       <polyline points="12 7.5 12 12 15 14" />
     </svg>
   ),
+  kalender: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M16 3v4M8 3v4M3.5 10h17" />
+    </svg>
+  ),
   kopie: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="8" y="8" width="12" height="12" rx="2" />

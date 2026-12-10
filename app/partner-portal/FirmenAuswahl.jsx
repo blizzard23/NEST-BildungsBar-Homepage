@@ -1,7 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
+import { firmenSchluessel } from "@/lib/firmenName";
 
-/* Firmenname mit Vorschlägen – bei der Registrierung und im Konto-Bereich.
+/* Firmenname mit Vorschlägen – bei der Registrierung, im Konto-Bereich und
+   bei der Buchung des Jahresgesprächs (/jahresgespraech).
 
    Vorschläge kommen aus zwei Listen:
    - NEST-Partnerunternehmen (partner_firmen_vorschlaege(), Name wie auf
@@ -11,17 +13,11 @@ import { useMemo, useState } from "react";
 
    Die Liste erscheint erst, sobald ein Buchstabe eingegeben ist. Treffer am
    Namensanfang stehen vorn, dann Treffer am Wortanfang, dann der Rest.
-   Pfeiltasten und Enter wählen aus, Escape schließt die Liste. */
+   Pfeiltasten und Enter wählen aus, Escape schließt die Liste.
+   Ein Vorschlag kann weitere Namen haben (alias), unter denen er ebenfalls
+   gefunden wird, z. B. die Kurzform aus dem Bewerbungstool. */
 
-// Vergleichsform: klein, ohne Akzente/Umlaute-Punkte, nur Buchstaben und Ziffern
-export function firmenSchluessel(s) {
-  return String(s || "")
-    .toLowerCase()
-    .replace(/ß/g, "ss")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "");
-}
+export { firmenSchluessel };
 
 function rang(name, q, qKompakt) {
   const n = name.toLowerCase();
@@ -30,6 +26,16 @@ function rang(name, q, qKompakt) {
   if (n.includes(q)) return 2;
   if (qKompakt && firmenSchluessel(name).includes(qKompakt)) return 3;
   return -1;
+}
+
+// Bester Rang über den angezeigten Namen und die weiteren Namen
+function rangVon(v, q, qKompakt) {
+  let bester = -1;
+  for (const n of [v.name, ...(v.alias || [])]) {
+    const r = rang(n, q, qKompakt);
+    if (r >= 0 && (bester < 0 || r < bester)) bester = r;
+  }
+  return bester;
 }
 
 /* Beide Listen zusammenführen: Partner zuerst; NESTplay-Unternehmen, die
@@ -69,6 +75,9 @@ export default function FirmenAuswahl({
   onWahl,          // (eintrag) – Vorschlag gewählt
   required = false,
   freitextHinweis = "wird als neuer Name verwendet",
+  id,                                  // optional: id des Eingabefelds (für das Label)
+  className = "field combo-field",     // Hülle, z. B. "jg-feld combo-field"
+  placeholder = "Ersten Buchstaben eingeben …",
 }) {
   const [offen, setOffen] = useState(false);
   const [aktiv, setAktiv] = useState(-1);
@@ -78,7 +87,7 @@ export default function FirmenAuswahl({
     if (!q) return [];
     const qKompakt = firmenSchluessel(q);
     return (vorschlaege || [])
-      .map((v, i) => ({ v, i, r: rang(v.name, q, qKompakt) }))
+      .map((v, i) => ({ v, i, r: rangVon(v, q, qKompakt) }))
       .filter((x) => x.r >= 0)
       .sort((a, b) => a.r - b.r || (a.v.partnerId ? 0 : 1) - (b.v.partnerId ? 0 : 1) || a.v.name.localeCompare(b.v.name, "de"))
       .slice(0, 8)
@@ -106,14 +115,14 @@ export default function FirmenAuswahl({
     else if (e.key === "Escape") { setOffen(false); setAktiv(-1); }
   }
 
-  const listId = "firmen-vorschlaege-" + label.replace(/\W+/g, "").toLowerCase();
+  const listId = id ? id + "-liste" : "firmen-vorschlaege-" + label.replace(/\W+/g, "").toLowerCase();
 
   return (
-    <div className="field combo-field">
-      <label>{label}</label>
+    <div className={className}>
+      <label htmlFor={id}>{label}</label>
       <input
-        type="text" value={wert} autoComplete="off"
-        placeholder="Ersten Buchstaben eingeben …"
+        id={id} type="text" value={wert} autoComplete="off"
+        placeholder={placeholder}
         role="combobox" aria-expanded={zeigen && treffer.length > 0} aria-controls={listId} aria-autocomplete="list"
         onChange={(e) => { onText(e.target.value); setOffen(true); setAktiv(-1); }}
         onFocus={() => setOffen(true)}

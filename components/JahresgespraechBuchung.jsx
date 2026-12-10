@@ -2,14 +2,22 @@
 import { useEffect, useRef, useState } from "react";
 import {
   JG, uhrzeiten, endeVon, heuteBerlin, fruehesterTag, spaetesterTag,
-  tagGesperrt, datumLang,
+  tagGesperrt, datumLang, datumKurz,
 } from "@/lib/jahresgespraech";
+import FirmenAuswahl from "@/app/partner-portal/FirmenAuswahl";
 
 /* Wunschtermin für das Jahresplanungsgespräch.
    Es gibt KEINEN Kalender mit Belegung: nur ein Feld für den Wunschtermin
    (Datum + Uhrzeit) und einen Prüfen-Button. /api/jahresgespraech gleicht den
    Wunsch mit dem Microsoft-Kalender ab (inkl. Fahrzeit) und meldet nur
-   "frei" oder "nicht frei". Ist er frei, erscheint das Formular zum Buchen. */
+   "frei" oder "nicht frei". Ist er frei, erscheint das Formular zum Buchen.
+   Ist er nicht frei, zeigt die Seite bis zu drei freie Alternativen (erst
+   derselbe Tag, dann dieselbe Woche, dann die Folgewochen); ein Klick
+   übernimmt sie direkt zum Buchen.
+   Das Unternehmen wählt der Partner wie bei der Registrierung im Partner-
+   Portal aus einer Vorschlagsliste (NEST-Partner aus dem Bewerbungstool);
+   damit ist die Buchung im Ausbildungscheck direkt dem Unternehmen
+   zugeordnet. Freitext bleibt möglich. */
 
 const API = "/api/jahresgespraech";
 const LEER = { unternehmen: "", name: "", email: "", telefon: "", adresse: "", nachricht: "", website: "" };
@@ -52,6 +60,8 @@ export default function JahresgespraechBuchung() {
   const [phase, setPhase] = useState("eingabe");   // eingabe | senden | gebucht | angefragt
   const [hinweis, setHinweis] = useState(null);  // { text, kontakt }
   const [bestaetigt, setBestaetigt] = useState(null);
+  const [firmen, setFirmen] = useState([]);       // Vorschläge fürs Unternehmen-Feld
+  const [firmaId, setFirmaId] = useState(null);   // gewählter Partner (oder null = Freitext)
   const start = useRef(0);
   const box = useRef(null);
   const ergebnisRef = useRef(null);
@@ -60,6 +70,14 @@ export default function JahresgespraechBuchung() {
   useEffect(() => {
     setHeute(heuteBerlin());
     start.current = Date.now();
+    // Partnerliste fürs Unternehmen-Feld; ohne Liste bleibt es ein normales Textfeld
+    fetch(API)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!Array.isArray(d?.firmen)) return;
+        setFirmen(d.firmen.map((x) => ({ key: x.id, name: x.name, alias: x.alias || [], partnerId: x.id, ref: null, count: 0 })));
+      })
+      .catch(() => {});
   }, []);
 
   const scrolle = (ref) => requestAnimationFrame(() => {
@@ -110,10 +128,23 @@ export default function JahresgespraechBuchung() {
     setPruefung({
       status: ["frei", "belegt", "unbekannt"].includes(status) ? status : "fehler",
       datum, uhrzeit,
+      vorschlaege: Array.isArray(daten.vorschlaege) ? daten.vorschlaege : [],
       text: daten.error || "Die Prüfung hat gerade nicht geklappt. Bitte versuch es gleich noch einmal.",
     });
     if (status === "frei") setModus("buchen");
     else if (status === "unbekannt") setModus("wunsch");
+    scrolle(ergebnisRef);
+  }
+
+  /* Alternativvorschlag übernehmen: gerade als frei ermittelt, also direkt
+     zum Buchen (beim Buchen prüft die API ohnehin noch einmal). */
+  function alternativeWaehlen(v) {
+    setDatum(v.datum);
+    setUhrzeit(v.uhrzeit);
+    setEingabeFehler("");
+    setHinweis(null);
+    setPruefung({ status: "frei", datum: v.datum, uhrzeit: v.uhrzeit, alternative: true });
+    setModus("buchen");
     scrolle(ergebnisRef);
   }
 
@@ -135,7 +166,7 @@ export default function JahresgespraechBuchung() {
       res = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, ...wunsch, anfrage: modus === "anfrage", hp: f.website, t: Date.now() - start.current }),
+        body: JSON.stringify({ ...f, ...wunsch, firmaId, anfrage: modus === "anfrage", hp: f.website, t: Date.now() - start.current }),
       });
       daten = await res.json().catch(() => ({}));
     } catch { /* Netzwerkfehler -> unten */ }
@@ -149,7 +180,7 @@ export default function JahresgespraechBuchung() {
     setPhase("eingabe");
     if (daten.status === "belegt") {
       // Zwischen Prüfen und Buchen hat jemand anderes die Zeit bekommen
-      setPruefung({ ...wunsch, status: "belegt", inzwischen: true });
+      setPruefung({ ...wunsch, status: "belegt", inzwischen: true, vorschlaege: Array.isArray(daten.vorschlaege) ? daten.vorschlaege : [] });
       setModus(null);
       scrolle(ergebnisRef);
       return;
@@ -237,7 +268,7 @@ export default function JahresgespraechBuchung() {
           {geprueft?.status === "frei" && (
             <div className="jg-ergebnis jg-ergebnis--frei">
               <span className="jg-ergebnis-ic"><Icon d={IcHaken} /></span>
-              <div><b>Dein Wunschtermin ist frei!</b><span>{wunschText}. Trag unten deine Daten ein und buch ihn verbindlich.</span></div>
+              <div><b>{geprueft.alternative ? "Gute Wahl, dieser Termin ist frei!" : "Dein Wunschtermin ist frei!"}</b><span>{wunschText}. Trag unten deine Daten ein und buch ihn verbindlich.</span></div>
             </div>
           )}
           {geprueft?.status === "belegt" && (
@@ -245,7 +276,22 @@ export default function JahresgespraechBuchung() {
               <span className="jg-ergebnis-ic"><Icon d={IcX} /></span>
               <div>
                 <b>{geprueft.inzwischen ? "Dieser Termin wurde gerade vergeben." : "Dieser Termin ist leider nicht frei."}</b>
-                <span>{wunschText}. Probier eine andere Uhrzeit oder einen anderen Tag.</span>
+                {geprueft.vorschlaege?.length ? (
+                  <>
+                    <span>{wunschText}. Diese Termine sind noch frei:</span>
+                    <div className="jg-alternativen" role="group" aria-label="Freie Alternativen">
+                      {geprueft.vorschlaege.map((v) => (
+                        <button key={v.datum + v.uhrzeit} type="button" className="jg-alternative" onClick={() => alternativeWaehlen(v)}>
+                          <span className="jg-alternative-tag">{v.datum === geprueft.datum ? "Gleicher Tag" : datumKurz(v.datum)}</span>
+                          <span className="jg-alternative-zeit">{v.uhrzeit}–{endeVon(v.uhrzeit)} Uhr</span>
+                        </button>
+                      ))}
+                    </div>
+                    <span className="jg-alternativen-fuss">Passt nichts davon? Probier einen anderen Tag oder eine andere Uhrzeit.</span>
+                  </>
+                ) : (
+                  <span>{wunschText}. Probier eine andere Uhrzeit oder einen anderen Tag.</span>
+                )}
                 {modus !== "anfrage" && (
                   <button type="button" className="jg-ergebnis-link" onClick={() => { setModus("anfrage"); scrolle(datenRef); }}>
                     Oder lass dir von uns einen Termin vorschlagen
@@ -268,7 +314,20 @@ export default function JahresgespraechBuchung() {
           <form className="jg-daten" ref={datenRef} noValidate onSubmit={senden}>
             <h3 className="jg-pruefen-h">{modus === "anfrage" ? "Terminvorschlag anfordern" : "Deine Daten"}</h3>
             <div className="jg-felder">
-              <div className="jg-feld"><label htmlFor="jg-unternehmen">Unternehmen</label><input {...feld("unternehmen")} type="text" autoComplete="organization" placeholder="Name deines Unternehmens" required /></div>
+              <FirmenAuswahl
+                id="jg-unternehmen"
+                className="jg-feld combo-field"
+                label="Unternehmen"
+                placeholder="Name deines Unternehmens"
+                wert={f.unternehmen}
+                partnerId={firmaId}
+                nestplayRef={null}
+                vorschlaege={firmen}
+                onText={(text) => { setF((alt) => ({ ...alt, unternehmen: text })); setFirmaId(null); }}
+                onWahl={(v) => { setF((alt) => ({ ...alt, unternehmen: v.name })); setFirmaId(v.partnerId); }}
+                freitextHinweis="wird so übernommen"
+                required
+              />
               <div className="jg-feld"><label htmlFor="jg-name">Ansprechperson</label><input {...feld("name")} type="text" autoComplete="name" placeholder="Vor- und Nachname" required /></div>
               <div className="jg-feld"><label htmlFor="jg-email">E-Mail</label><input {...feld("email")} type="email" autoComplete="email" placeholder="name@unternehmen.de" required /></div>
               <div className="jg-feld"><label htmlFor="jg-telefon">Telefon <small>optional</small></label><input {...feld("telefon")} type="tel" autoComplete="tel" placeholder="Für kurzfristige Rückfragen" /></div>

@@ -427,9 +427,9 @@ beide Seiten), gleiche Partnerliste aus dem Bewerbungstool. Im Cockpit oben verl
 ## 9. Jahresgespräch: Wunschtermin mit Abgleich im Microsoft-Kalender
 
 Auf `/jahresgespraech` gibt es **keinen Kalender mit Belegung**, sondern nur **ein Feld für den
-Wunschtermin** (Datum + Uhrzeit) und einen Button **„Prüfen"**. Die Seite meldet nur, ob *dieser*
-Termin frei ist oder nicht; niemand sieht, was sonst frei oder schon gebucht ist. Ist er frei,
-erscheint das Formular zum Buchen.
+Wunschtermin** (Datum + Uhrzeit) und einen Button **„Prüfen"**. Die Seite meldet, ob *dieser*
+Termin frei ist. Ist er frei, erscheint das Formular zum Buchen. Ist er nicht frei, schlägt sie
+**bis zu drei freie Alternativen** vor; mehr über die Belegung sieht niemand.
 
 **Regeln** (alle in `lib/jahresgespraech.js`, `JG`):
 
@@ -452,14 +452,40 @@ erscheint das Formular zum Buchen.
    danach wird je ein Block „Anfahrt"/„Rückfahrt" (Kategorie „Fahrzeit") eingetragen. Das Team
    bekommt eine Info-Mail. Fahrzeit-Blöcke zweier Gespräche dürfen sich überlappen, zwischen
    zwei Gesprächen reicht also eine Stunde.
-3. **Nicht frei:** Partner probiert einen anderen Termin oder lässt sich per Klick einen
-   Vorschlag von uns schicken (geht als Mail ans Team).
+3. **Nicht frei:** Die API holt einmal die Belegung von der Wunschwoche bis zwei Wochen danach
+   und schlägt bis zu **drei freie Termine** vor (`alternativen()` in `lib/jahresgespraech.js`,
+   Einstellungen in `VORSCHLAG`): zuerst **derselbe Tag** (höchstens zwei Uhrzeiten, die am
+   nächsten an der Wunschzeit liegen), dann **andere Tage derselben Woche** (Nachbartage zuerst),
+   dann die **Folgewochen**, je Tag einer und möglichst zur Wunschzeit. Ein Klick übernimmt den
+   Vorschlag direkt zum Buchen (beim Buchen wird noch einmal geprüft). Passt nichts, probiert der
+   Partner einen anderen Termin oder lässt sich per Klick einen Vorschlag von uns schicken (geht
+   als Mail ans Team).
 4. **Ohne Kalender-Anbindung** (oder wenn Microsoft nicht erreichbar ist) meldet die Prüfung
    „kann gerade nicht automatisch prüfen". Der Wunschtermin geht dann als Anfrage per Mail ans
    Team, der Partner bekommt eine Eingangsbestätigung.
 
 Rate-Limits pro IP in 10 Minuten: 15 Prüfungen und 10 Buchungen (damit niemand den Kalender
 abtastet).
+
+### Unternehmen auswählen und Übersicht im Ausbildungscheck
+
+- **Dropdown:** Das Feld „Unternehmen" schlägt wie die Registrierung im Partner-Portal ab dem
+  ersten Buchstaben Partner vor (`app/partner-portal/FirmenAuswahl.jsx`). Die Liste kommt von
+  `GET /api/jahresgespraech` und enthält dieselben Unternehmen wie Ausbildungscheck und
+  Vertriebscockpit (Bewerbungstool), gefunden auch unter der Kurzform und dem Namen aus der
+  Registrierung. Nach außen gehen nur Name und eine Kennung. Freitext bleibt möglich.
+- **Zuordnung:** Gewählter Partner oder ein eindeutig passender Name ordnet die Buchung zu
+  (`lib/jahresgespraechServer.js`). Jede Buchung und Anfrage wird in
+  `jahresgespraech_buchungen` gespeichert. Eine Buchung setzt im Vertriebscockpit die Stufe
+  „gebucht" (außer das Gespräch ist dort schon „geführt").
+- **Ausbildungscheck:** In der Gesprächsliste steht bei jedem Partner sein Termin, der Filter
+  „Termin gebucht" zeigt nur diese. Im Reiter **„Termine"** stehen alle Buchungen mit Kontakt,
+  Ort und Nachricht. Dort lassen sich Buchungen ohne Zuordnung einem Partner zuordnen,
+  Anfragen als gebucht markieren und Termine entfernen (der Outlook-Eintrag bleibt, bitte dort
+  absagen). Wer den Check für einen Partner mit Termin startet, bekommt Datum und
+  Ansprechperson aus der Buchung vorausgefüllt.
+- **Einrichtung:** `supabase/jahresgespraech.sql` einmal im SQL-Editor ausführen (nach
+  `vertrieb.sql`). Ohne die Tabelle funktioniert die Buchung weiter, nur die Übersicht bleibt leer.
 
 ### Kalender anbinden (einmalig, braucht Admin-Rechte im Microsoft 365)
 

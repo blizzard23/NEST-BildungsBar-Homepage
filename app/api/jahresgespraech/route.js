@@ -1,28 +1,45 @@
 import { NextResponse } from "next/server";
 import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mailer";
 import { clientIp, rateLimitErreicht, spamGrund } from "@/lib/spamSchutz";
-import { JG, uhrzeiten, endeVon, heuteBerlin, tagGesperrt, datumLang, berlinZuUtcMs, terminPasst } from "@/lib/jahresgespraech";
+import {
+  JG, uhrzeiten, endeVon, heuteBerlin, tagGesperrt, datumLang, berlinZuUtcMs, terminPasst, alternativen, vorschlagsFenster,
+} from "@/lib/jahresgespraech";
 import { msKalenderKonfiguriert, belegteZeiten, terminEintragen } from "@/lib/msKalender";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import {
+  partnerVerzeichnis, oeffentlicheListe, firmaZuordnen, buchungSpeichern, cockpitGebucht, terminTabelleFehlt,
+} from "@/lib/jahresgespraechServer";
 
 /* Jahresplanungsgespräch: Wunschtermin prüfen und eintragen.
+
+   GET – Partnerliste fürs Unternehmen-Dropdown -> { firmen: [{ id, name, alias? }] }
+      Gleiche Unternehmen wie im Ausbildungscheck und im Vertriebscockpit
+      (Bewerbungstool). Ohne Datenbank: leere Liste, das Feld bleibt Freitext.
 
    A) Prüfen – POST { aktion: "pruefen", datum, uhrzeit, hp }
       Gleicht Gespräch + Fahrzeit (je 60 Min davor/danach) mit dem Microsoft-
       Kalender ab (lib/msKalender.js) und trägt NICHTS ein.
-      -> { status: "frei" | "belegt" | "unbekannt" }
+      -> { status: "frei" | "belegt" | "unbekannt", vorschlaege? }
       "unbekannt": Kalender nicht angebunden oder nicht erreichbar.
-      Die Antwort betrifft nur DIESEN Wunsch – keine anderen freien oder
-      belegten Zeiten. Ein eigenes Rate-Limit verhindert das Abtasten.
+      Bei "belegt" kommen bis zu 3 freie Alternativen mit
+      (vorschlaege: [{ datum, uhrzeit }], Regeln in lib/jahresgespraech.js:
+      erst derselbe Tag, dann dieselbe Woche, dann die Folgewochen). Mehr gibt
+      die API über die Belegung nicht preis; ein eigenes Rate-Limit verhindert
+      das Abtasten.
 
    B) Buchen – POST { datum, uhrzeit, unternehmen, name, email, telefon,
                       adresse, nachricht, anfrage, hp, t }
       Prüft erneut (zwischen Prüfen und Buchen kann jemand anderes gebucht
       haben) und trägt das Gespräch ein. Der Partner bekommt eine Outlook-
       Einladung, das Team eine Info-Mail       -> { status: "gebucht" }
-      Inzwischen belegt                        -> 409 { status: "belegt" }
+      Inzwischen belegt                        -> 409 { status: "belegt", vorschlaege }
       anfrage: true (Partner möchte einen Vorschlag von uns), Kalender nicht
       eingerichtet oder nicht erreichbar: Wunsch per Mail ans Team, Partner
-      bekommt eine Eingangsbestätigung         -> { status: "angefragt" } */
+      bekommt eine Eingangsbestätigung         -> { status: "angefragt" }
+      firmaId (aus dem Dropdown) oder ein eindeutiger Name ordnen die Buchung
+      dem Unternehmen zu. Jede Buchung und Anfrage wird in
+      jahresgespraech_buchungen gespeichert (Übersicht im Ausbildungscheck);
+      eine Buchung setzt im Vertriebscockpit die Stufe "gebucht". */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -34,6 +51,70 @@ function clean(v, max) {
 
 function antwort(status, daten, http = 200) {
   return NextResponse.json({ ok: http < 300, status, ...daten }, { status: http });
+}
+
+export async function GET() {
+  const db = supabaseAdmin();
+  let firmen = [];
+  if (db) {
+    try {
+      firmen = oeffentlicheListe(await partnerVerzeichnis(db));
+    } catch (e) {
+      console.error("Jahresgespräch: Partnerliste nicht ladbar – " + e.message);
+    }
+  }
+  return NextResponse.json(
+    { firmen },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600", "X-Robots-Tag": "noindex" } }
+  );
+}
+
+/* Freie Alternativen zum Wunschtermin (leer, wenn der Kalender nicht antwortet) */
+async function vorschlaegeFuer(t) {
+  try {
+    const { von, bis } = vorschlagsFenster(t.datum);
+    return alternativen(await belegteZeiten(von, bis), t, heuteBerlin());
+  } catch (e) {
+    console.warn("Jahresgespräch: keine Alternativen – " + e.message);
+    return [];
+  }
+}
+
+/* Unternehmen zuordnen: Eintrag aus dem Verzeichnis oder null (nie ein Fehler) */
+async function zuordnung(db, t) {
+  if (!db) return null;
+  try {
+    return firmaZuordnen(await partnerVerzeichnis(db), t);
+  } catch (e) {
+    console.warn("Jahresgespräch: Zuordnung nicht möglich – " + e.message);
+    return null;
+  }
+}
+
+/* Buchung bzw. Anfrage für die Übersicht im Ausbildungscheck merken. Scheitert
+   das, steht der Termin trotzdem im Kalender bzw. in der Mail ans Team. */
+async function merken(db, t, status, eventId) {
+  if (!db) return;
+  try {
+    await buchungSpeichern(db, t, { status, firma: t.zuordnung?.firma, eventId });
+  } catch (e) {
+    console.error("Jahresgespräch: Buchung nicht gespeichert" +
+      (terminTabelleFehlt(e) ? " – Tabelle fehlt, bitte supabase/jahresgespraech.sql ausführen" : " – " + e.message));
+  }
+  if (status === "gebucht" && t.zuordnung) {
+    try {
+      await cockpitGebucht(db, t.zuordnung.firma);
+    } catch (e) {
+      console.warn("Jahresgespräch: Vertriebscockpit nicht aktualisiert – " + e.message);
+    }
+  }
+}
+
+/* Zeile für die Mails ans Team */
+function zuordnungsZeile(t) {
+  return t.zuordnung
+    ? "Zuordnung: " + t.zuordnung.name + " (im Ausbildungscheck hinterlegt)"
+    : "Zuordnung: keine – bitte im Ausbildungscheck unter „Termine“ zuordnen";
 }
 
 /* "frei" | "belegt" | "unbekannt" */
@@ -66,6 +147,7 @@ async function alsAnfrageMailen(t, grund) {
       "Wunschtermin: " + wunsch,
       "Mit Fahrzeit geblockt: je " + JG.pufferMin + " Min davor und danach", "",
       "Unternehmen: " + t.unternehmen,
+      zuordnungsZeile(t),
       "Ansprechperson: " + t.name,
       "E-Mail: " + t.email,
       "Telefon: " + (t.telefon || "—"),
@@ -105,6 +187,7 @@ export async function POST(req) {
     telefon: clean(b.telefon, 60),
     adresse: clean(b.adresse, 200),
     nachricht: clean(b.nachricht, 2000),
+    firmaId: clean(b.firmaId, 40),
   };
   t.ende = uhrzeiten().includes(t.uhrzeit) ? endeVon(t.uhrzeit) : "";
 
@@ -119,7 +202,8 @@ export async function POST(req) {
     if (rateLimitErreicht("jahresgespraech-pruefen", ip, 15)) {
       return antwort("fehler", { error: "Du hast gerade sehr viele Termine geprüft. Bitte versuch es in ein paar Minuten noch einmal." }, 429);
     }
-    return antwort(await verfuegbarkeit(t), {});
+    const status = await verfuegbarkeit(t);
+    return antwort(status, status === "belegt" ? { vorschlaege: await vorschlaegeFuer(t) } : {});
   }
 
   /* ---------- B) Buchen bzw. als Anfrage schicken ---------- */
@@ -141,9 +225,13 @@ export async function POST(req) {
     return antwort("angefragt", {});
   }
 
+  const db = supabaseAdmin();
+  t.zuordnung = await zuordnung(db, t);
+
   const zurAnfrage = async (hinweis) => {
     try {
       await alsAnfrageMailen(t, hinweis);
+      await merken(db, t, "angefragt", null);
       return antwort("angefragt", {});
     } catch (e) {
       console.error("Jahresgespräch: Anfrage konnte nicht gemailt werden – " + e.message);
@@ -160,15 +248,18 @@ export async function POST(req) {
       ? "Der Kalender war beim Abgleich nicht erreichbar – bitte manuell prüfen."
       : "Microsoft-Kalender ist nicht angebunden – bitte manuell prüfen und eintragen.");
   }
-  if (frei === "belegt") return antwort("belegt", {}, 409);
+  if (frei === "belegt") return antwort("belegt", { vorschlaege: await vorschlaegeFuer(t) }, 409);
 
   // 2) Eintragen + Einladung an den Partner (verschickt Outlook selbst)
+  let eventId = null;
   try {
-    await terminEintragen(t);
+    eventId = await terminEintragen(t);
   } catch (e) {
     console.error("Jahresgespräch: Eintragen fehlgeschlagen – " + e.message);
     return zurAnfrage("Der Termin war frei, konnte aber nicht automatisch eingetragen werden – bitte manuell eintragen.");
   }
+
+  await merken(db, t, "gebucht", eventId);
 
   // 3) Info ans Team (optional – der Termin steht auch ohne diese Mail im Kalender)
   if (mailKonfiguriert()) {
@@ -183,6 +274,7 @@ export async function POST(req) {
           "die Outlook-Einladung ist raus, Fahrzeit davor und danach ist geblockt.", "",
           "Termin: " + datumLang(t.datum) + ", " + t.uhrzeit + "–" + t.ende + " Uhr",
           "Unternehmen: " + t.unternehmen,
+          zuordnungsZeile(t),
           "Ansprechperson: " + t.name,
           "E-Mail: " + t.email,
           "Telefon: " + (t.telefon || "—"),

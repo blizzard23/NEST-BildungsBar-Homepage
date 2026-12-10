@@ -473,7 +473,12 @@ abtastet).
   ersten Buchstaben Partner vor (`app/partner-portal/FirmenAuswahl.jsx`). Die Liste kommt von
   `GET /api/jahresgespraech` und enthält dieselben Unternehmen wie Ausbildungscheck und
   Vertriebscockpit (Bewerbungstool), gefunden auch unter der Kurzform und dem Namen aus der
-  Registrierung. Nach außen gehen nur Name und eine Kennung. Freitext bleibt möglich.
+  Registrierung. Nach außen gehen nur Name, Firmenanschrift und eine Kennung. Freitext bleibt
+  möglich.
+- **Anschrift vorausgefüllt:** Wählt der Partner sein Unternehmen, steht die im Bewerbungstool
+  hinterlegte Anschrift (Straße, PLZ, Ort) schon im Feld „Wo findet das Gespräch statt?" und
+  lässt sich ändern. Selbst Eingetipptes wird nie überschrieben; wechselt das Unternehmen,
+  wechselt die automatisch eingetragene Anschrift mit.
 - **Zuordnung:** Gewählter Partner oder ein eindeutig passender Name ordnet die Buchung zu
   (`lib/jahresgespraechServer.js`). Jede Buchung und Anfrage wird in
   `jahresgespraech_buchungen` gespeichert. Eine Buchung setzt im Vertriebscockpit die Stufe

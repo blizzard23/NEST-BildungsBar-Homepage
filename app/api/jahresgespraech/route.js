@@ -12,7 +12,7 @@ import {
 
 /* Jahresplanungsgespräch: Wunschtermin prüfen und eintragen.
 
-   GET – Partnerliste fürs Unternehmen-Dropdown -> { firmen: [{ id, name, alias? }] }
+   GET – Partnerliste fürs Unternehmen-Dropdown -> { firmen: [{ id, name, alias?, adresse? }] }
       Gleiche Unternehmen wie im Ausbildungscheck und im Vertriebscockpit
       (Bewerbungstool). Ohne Datenbank: leere Liste, das Feld bleibt Freitext.
 

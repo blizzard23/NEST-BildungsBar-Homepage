@@ -17,7 +17,8 @@ import FirmenAuswahl from "@/app/partner-portal/FirmenAuswahl";
    Das Unternehmen wählt der Partner wie bei der Registrierung im Partner-
    Portal aus einer Vorschlagsliste (NEST-Partner aus dem Bewerbungstool);
    damit ist die Buchung im Ausbildungscheck direkt dem Unternehmen
-   zugeordnet. Freitext bleibt möglich. */
+   zugeordnet, und die hinterlegte Firmenanschrift steht schon im Feld
+   "Wo findet das Gespräch statt?" (änderbar). Freitext bleibt möglich. */
 
 const API = "/api/jahresgespraech";
 const LEER = { unternehmen: "", name: "", email: "", telefon: "", adresse: "", nachricht: "", website: "" };
@@ -62,6 +63,7 @@ export default function JahresgespraechBuchung() {
   const [bestaetigt, setBestaetigt] = useState(null);
   const [firmen, setFirmen] = useState([]);       // Vorschläge fürs Unternehmen-Feld
   const [firmaId, setFirmaId] = useState(null);   // gewählter Partner (oder null = Freitext)
+  const [autoAdresse, setAutoAdresse] = useState(""); // zuletzt automatisch eingetragene Anschrift
   const start = useRef(0);
   const box = useRef(null);
   const ergebnisRef = useRef(null);
@@ -75,7 +77,7 @@ export default function JahresgespraechBuchung() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!Array.isArray(d?.firmen)) return;
-        setFirmen(d.firmen.map((x) => ({ key: x.id, name: x.name, alias: x.alias || [], partnerId: x.id, ref: null, count: 0 })));
+        setFirmen(d.firmen.map((x) => ({ key: x.id, name: x.name, alias: x.alias || [], adresse: x.adresse || "", partnerId: x.id, ref: null, count: 0 })));
       })
       .catch(() => {});
   }, []);
@@ -93,6 +95,28 @@ export default function JahresgespraechBuchung() {
     value: f[name],
     onChange: (e) => setF((alt) => ({ ...alt, [name]: e.target.value })),
   });
+
+  /* Unternehmen aus der Liste gewählt: Anschrift eintragen, wenn das Feld leer
+     ist oder noch die automatisch eingetragene Anschrift enthält – selbst
+     Eingetipptes wird nie überschrieben. */
+  function firmaWaehlen(v) {
+    const ersetzbar = !f.adresse.trim() || f.adresse === autoAdresse;
+    setFirmaId(v.partnerId);
+    if (ersetzbar) {
+      setF((alt) => ({ ...alt, unternehmen: v.name, adresse: v.adresse || "" }));
+      setAutoAdresse(v.adresse || "");
+    } else {
+      setF((alt) => ({ ...alt, unternehmen: v.name }));
+    }
+  }
+
+  /* Freitext im Unternehmen-Feld: Auswahl aufheben; eine automatisch
+     eingetragene, unveränderte Anschrift gehört zum alten Unternehmen und geht mit. */
+  function firmaTippen(text) {
+    setFirmaId(null);
+    setF((alt) => ({ ...alt, unternehmen: text, adresse: autoAdresse && alt.adresse === autoAdresse ? "" : alt.adresse }));
+    setAutoAdresse("");
+  }
 
   // Neuer Wunsch -> altes Ergebnis verwerfen (Eingaben im Formular bleiben)
   const wunschAendern = (d, z) => {
@@ -323,15 +347,21 @@ export default function JahresgespraechBuchung() {
                 partnerId={firmaId}
                 nestplayRef={null}
                 vorschlaege={firmen}
-                onText={(text) => { setF((alt) => ({ ...alt, unternehmen: text })); setFirmaId(null); }}
-                onWahl={(v) => { setF((alt) => ({ ...alt, unternehmen: v.name })); setFirmaId(v.partnerId); }}
+                onText={firmaTippen}
+                onWahl={firmaWaehlen}
                 freitextHinweis="wird so übernommen"
                 required
               />
               <div className="jg-feld"><label htmlFor="jg-name">Ansprechperson</label><input {...feld("name")} type="text" autoComplete="name" placeholder="Vor- und Nachname" required /></div>
               <div className="jg-feld"><label htmlFor="jg-email">E-Mail</label><input {...feld("email")} type="email" autoComplete="email" placeholder="name@unternehmen.de" required /></div>
               <div className="jg-feld"><label htmlFor="jg-telefon">Telefon <small>optional</small></label><input {...feld("telefon")} type="tel" autoComplete="tel" placeholder="Für kurzfristige Rückfragen" /></div>
-              <div className="jg-feld jg-feld--breit"><label htmlFor="jg-adresse">Wo findet das Gespräch statt?</label><input {...feld("adresse")} type="text" autoComplete="street-address" placeholder="Straße, PLZ und Ort" required /></div>
+              <div className="jg-feld jg-feld--breit">
+                <label htmlFor="jg-adresse">Wo findet das Gespräch statt?</label>
+                <input {...feld("adresse")} type="text" autoComplete="street-address" placeholder="Straße, PLZ und Ort" required aria-describedby={autoAdresse && f.adresse === autoAdresse ? "jg-adresse-info" : undefined} />
+                {autoAdresse && f.adresse === autoAdresse ? (
+                  <span id="jg-adresse-info" className="jg-feld-info">Eure Firmenanschrift aus unseren Partnerdaten. Findet das Gespräch woanders statt, ändere sie einfach.</span>
+                ) : null}
+              </div>
               <div className="jg-feld jg-feld--breit"><label htmlFor="jg-nachricht">Was sollen wir vorab wissen? <small>optional</small></label><textarea {...feld("nachricht")} placeholder="z. B. wie viele Azubis ihr 2027 sucht oder welche Themen euch wichtig sind" /></div>
             </div>
             <label className="bb-check jg-check">

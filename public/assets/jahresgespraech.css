@@ -202,6 +202,7 @@
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .jg-feld textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+.jg-feld-info { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--bb-muted); }
 .jg-feld input::placeholder, .jg-feld textarea::placeholder { color: var(--bb-muted); opacity: .8; }
 .jg-feld input:focus, .jg-feld textarea:focus { outline: none; border-color: var(--bb-gold); box-shadow: 0 0 0 3px rgba(239,165,0,0.22); }
 .jg-check { margin-top: 18px; }

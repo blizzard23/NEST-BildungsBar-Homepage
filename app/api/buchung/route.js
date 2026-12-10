@@ -4,6 +4,8 @@ import { supabaseServer } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { clientIp, rateLimitErreicht, spamGrund } from "@/lib/spamSchutz";
 import { reserviertAm } from "@/lib/terminReserviert";
+import { buchungsBestaetigungsMail } from "@/lib/terminMail";
+import { seitenUrl } from "@/lib/veranstaltungMail";
 
 /* Terminbuchung: speichert die Anfrage in Supabase (Tabelle "buchungen")
    UND verschickt eine E-Mail über SMTP (lima-city).
@@ -130,24 +132,22 @@ export async function POST(req) {
         text,
       });
 
-      // b) Bestätigung an die buchende Person
+      // b) Bestätigung an die buchende Person – mit Kalenderanhang. Antworten
+      //    (z. B. Absagen) gehen per Reply-To ans Team, nicht an die
+      //    Absenderadresse (die ist bei Resend meist eine noreply-Adresse).
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buchung.email)) {
-        const bestaetigung = [
-          "Hallo " + buchung.name + ",", "",
-          "dein Termin bei der NEST BildungsBar ist gebucht:", "",
-          "📍 Standort: " + buchung.standort + (b.adresse ? " (" + clean(b.adresse, 120) + ")" : ""),
-          "📅 Datum: " + (buchung.datum_text || buchung.datum),
-          "🕔 Uhrzeit: " + buchung.uhrzeit, "",
-          "Am Tag vor deinem Termin schicken wir dir eine kurze Erinnerung.",
-          "Falls dir doch etwas dazwischenkommt, antworte einfach auf diese E-Mail.", "",
-          "Wir freuen uns auf dich!",
-          "Dein NEST-Team",
-        ].join("\n");
+        const mail = buchungsBestaetigungsMail({ buchung, basis: seitenUrl(req) });
         await sendeMail({
           from: von,
           to: buchung.email,
-          subject: "Dein Termin ist gebucht – " + buchung.standort + " · " + wann,
-          text: bestaetigung,
+          replyTo: empfaengerTeam(),
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
+          ...(mail.ics ? {
+            icalEvent: { method: "PUBLISH", filename: "termin.ics", content: mail.ics },
+            attachments: [{ filename: "termin.ics", content: mail.ics, contentType: "text/calendar; charset=utf-8; method=PUBLISH" }],
+          } : {}),
         });
       }
       mailed = true;

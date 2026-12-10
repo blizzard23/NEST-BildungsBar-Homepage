@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mailer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { erinnerungsMail, seitenUrl } from "@/lib/veranstaltungMail";
+import { buchungsErinnerungsMail } from "@/lib/terminMail";
 
 /* Täglicher Cron (siehe vercel.json), zwei voneinander unabhängige Teile:
    1) Terminbuchungen: allen, die MORGEN einen Beratungstermin haben, eine
@@ -100,24 +101,21 @@ async function buchungsErinnerungen(sb, tag, kannMailen, von) {
   if (error) return { fehler: error.message };
   if (!termine || !termine.length) return { anzahl: 0, mails: 0, whatsapps: 0 };
 
+  const basis = seitenUrl();
   let mails = 0, whatsapps = 0;
   for (const t of termine) {
     const wann = (t.datum_text || t.datum) + " um " + t.uhrzeit + " in " + t.standort;
 
+    // Text + HTML mit Adresse, Kontakt und Impressum (lib/terminMail.js);
+    // Antworten (z. B. Absagen) gehen per Reply-To ans Team.
     if (kannMailen && IST_EMAIL.test(t.email || "")) {
-      const text = [
-        "Hallo " + t.name + ",", "",
-        "kleine Erinnerung: morgen ist dein Termin bei der NEST BildungsBar 🎉", "",
-        "📅 " + (t.datum_text || t.datum),
-        "🕔 " + t.uhrzeit,
-        "📍 " + t.standort, "",
-        "Wir freuen uns auf dich! Falls etwas dazwischenkommt, gib uns bitte kurz Bescheid.", "",
-        "Dein NEST-Team",
-      ].join("\n");
+      const mail = buchungsErinnerungsMail({ buchung: t, basis });
       try {
-        await sendeMail({ from: von, to: t.email, subject: "Erinnerung: Dein Termin morgen – " + t.standort, text });
+        await sendeMail({ from: von, to: t.email, replyTo: empfaengerTeam(), subject: mail.subject, text: mail.text, html: mail.html });
         mails++;
-      } catch (e) {}
+      } catch (e) {
+        console.error("Erinnerung für Buchung " + t.id + " nicht verschickt:", e?.message || e);
+      }
     }
 
     if (await sendWhatsApp(t.telefon, wann, t.name)) whatsapps++;

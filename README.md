@@ -131,6 +131,10 @@ git push -u origin main
 Er sucht alle Buchungen für **morgen** und schickt eine freundliche Erinnerung per
 **E-Mail** (Resend bzw. SMTP) und – falls konfiguriert – per **WhatsApp**. Damit nichts doppelt
 verschickt wird, wird je Buchung `erinnert_am` gesetzt.
+Bestätigung und Erinnerung an Gäste baut `lib/terminMail.js`: Text + HTML mit Adresse des
+Standorts, Kontakt und Impressum, Antworten gehen per Reply-To an `MAIL_TO`; die Bestätigung
+hat zusätzlich einen Kalenderanhang (`termin.ics`, eine Stunde). Die Standort-Adressen dort
+müssen zu `content/terminbuchung.js` passen.
 Im selben Lauf bekommen alle Unternehmen, die zu einer **Veranstaltung von morgen** angemeldet
 (und nicht abgemeldet) sind, eine Erinnerungsmail mit **Abmelde-Button** (siehe Abschnitt 5).
 Die beiden Teile laufen unabhängig: Scheitert einer, läuft der andere trotzdem.

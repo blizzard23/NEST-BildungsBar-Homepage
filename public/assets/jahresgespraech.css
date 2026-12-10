@@ -17,19 +17,23 @@
 .jg-hp-service b { display: block; font-size: 11px; font-weight: 800; line-height: 1.2; }
 .jg-hp-service small { display: block; font-size: 8.5px; color: rgba(255,255,255,0.65); margin-top: 1px; }
 
-.jg-hp-cal { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 9px 8px; }
-.jg-hp-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.jg-hp-cal-head b { font-size: 10px; font-weight: 800; color: var(--navy); }
-.jg-hp-cal-head span { font-size: 11px; letter-spacing: 3px; color: var(--text-mute); }
-.jg-hp-cal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; text-align: center; }
-.jg-hp-cal-grid span { font-size: 9.5px; font-weight: 600; line-height: 21px; border-radius: 6px; color: #b4bccb; }
-.jg-hp-cal-grid .jg-hp-wd { font-size: 7.5px; font-weight: 800; line-height: 14px; letter-spacing: .4px; text-transform: uppercase; color: var(--text-mute); }
-.jg-hp-cal-grid .is-free { color: var(--navy); font-weight: 800; background: var(--gold-soft); }
-.jg-hp-cal-grid .is-sel { color: var(--gold); font-weight: 900; background: var(--navy); }
+/* Mockup: ein Feld für den Wunschtermin, Prüfen, Ergebnis "frei" */
+.jg-hp-feld { display: flex; flex-direction: column; gap: 4px; }
+.jg-hp-feld small { font-size: 8.5px; font-weight: 800; color: var(--navy); }
+.jg-hp-feld > span {
+  display: flex; align-items: center; gap: 6px; padding: 8px 9px; border-radius: 10px;
+  background: #fff; border: 1.5px solid var(--gold); font-size: 10px; font-weight: 700; color: var(--navy);
+}
+.jg-hp-feld-ic { display: block; width: 13px; height: 13px; color: var(--gold-dark); }
+.jg-hp-feld-tr { display: block; width: 1px; height: 12px; margin: 0 2px; background: var(--line); }
+.jg-hp-pruefen { text-align: center; font-size: 10px; font-weight: 800; color: #fff; background: var(--navy); border-radius: 9px; padding: 7px 0; }
+.jg-hp-frei { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 10px; background: #e3f3ea; color: #17603f; }
+.jg-hp-frei-ic { flex-shrink: 0; width: 22px; height: 22px; padding: 5px; border-radius: 50%; background: #1f8f5a; color: #fff; }
+.jg-hp-frei b { display: block; font-size: 10.5px; font-weight: 800; line-height: 1.2; }
+.jg-hp-frei small { display: block; font-size: 8.5px; opacity: .8; }
+.jg-hp-zeile { height: 24px; border-radius: 8px; background: #fff; border: 1px solid var(--line); }
+.jg-hp-zeile--kurz { width: 70%; }
 
-.jg-hp-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.jg-hp-slots span { text-align: center; font-size: 9.5px; font-weight: 700; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 0; }
-.jg-hp-slots .is-sel { background: var(--navy); border-color: var(--navy); color: #fff; }
 .jg-hp-btn { margin-top: auto; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--navy); background: var(--gold); border-radius: 9999px; padding: 8px 0; }
 
 /* schwebende Hinweise neben dem Phone */
@@ -59,8 +63,7 @@
 /* ---------- Themen ---------- */
 .jg-themen .bb-col .bb-link { margin-top: 12px; }
 
-/* ---------- Buchungskarte: Details links, Kalender rechts ---------- */
-/* etwas breiter als die übrigen Abschnitte, damit der Bookings-Kalender Platz hat */
+/* ---------- Buchungskarte: Details links, Wunschtermin rechts ---------- */
 .jg-container { max-width: 1240px; }
 .jg-book {
   display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: stretch;
@@ -110,24 +113,102 @@
 .jg-cal-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--bb-line-2); }
 .jg-cal-title { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--bb-ink); }
 .jg-cal-title svg { width: 16px; height: 16px; color: var(--bb-hl); }
-.jg-cal-ext { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--bb-muted); text-decoration: none; white-space: nowrap; }
-.jg-cal-ext:hover { color: var(--bb-ink); }
 
-.jg-cal-frame { position: relative; flex: 1 0 auto; height: 900px; background: #fff; }
-.jg-cal-frame iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; }
-/* Platzhalter liegt hinter dem iframe und verschwindet, sobald der Kalender geladen ist */
-.jg-cal-loading {
-  position: absolute; inset: 0; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  font-size: 14.5px; color: var(--bb-muted);
-}
-.jg-spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--bb-line); border-top-color: var(--bb-gold); }
+/* Wunschtermin: nur ein Feld (Datum + Uhrzeit) mit Prüfen-Button, darunter
+   das Ergebnis "frei / nicht frei". Eine Belegung wird nirgends gezeigt. */
+.jg-wunsch { display: flex; flex-direction: column; gap: 22px; padding: 34px 32px 34px; }
+.jg-spinner { display: inline-block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--bb-line); border-top-color: var(--bb-gold); }
+.jg-spinner--klein { width: 16px; height: 16px; border-width: 2px; border-color: currentColor; border-top-color: transparent; opacity: .8; }
 @media (prefers-reduced-motion: no-preference) {
   .jg-spinner { animation: jg-spin .9s linear infinite; }
   @keyframes jg-spin { to { transform: rotate(360deg); } }
 }
+/* Sprungziele (nach dem Prüfen/Absenden) nicht unter der festen Kopfzeile verstecken */
+.jg-cal, .jg-ergebnis-platz, .jg-daten { scroll-margin-top: 120px; scroll-margin-bottom: 24px; }
 
-.jg-note { margin: 18px 0 0; text-align: center; font-size: 14px; line-height: 1.55; color: var(--bb-muted); }
-.jg-note .bb-link { white-space: nowrap; }
+.jg-pruefen { position: relative; }
+.jg-pruefen-h { display: block; margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--bb-ink); }
+.jg-pruefen-p { margin: 0 0 18px; font-size: 15px; line-height: 1.6; color: var(--bb-text); }
+.jg-pruefen-zeile { display: flex; gap: 10px; align-items: stretch; }
+
+/* Ein Feld: Datum | Uhrzeit */
+.jg-termin {
+  flex: 1; min-width: 0; display: flex; align-items: center; min-height: 58px;
+  background: #fff; border: 1px solid var(--bb-line-2); border-radius: 14px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.jg-termin:focus-within { border-color: var(--bb-gold); box-shadow: 0 0 0 3px rgba(239,165,0,0.22); }
+.jg-termin.is-fehler { border-color: #c2415a; }
+.jg-termin-ic { display: grid; place-items: center; flex-shrink: 0; padding: 0 4px 0 16px; color: var(--bb-hl); }
+.jg-termin input, .jg-termin select {
+  min-width: 0; height: 56px; border: 0; background: transparent; outline: none;
+  font-family: var(--font); font-size: 16px; font-weight: 500; color: var(--bb-ink);
+}
+.jg-termin input { flex: 1.2; padding: 0 10px; }
+.jg-termin input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .55; }
+.jg-termin select {
+  flex: 1; padding: 0 40px 0 14px; cursor: pointer; -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c849a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; background-size: 14px;
+}
+.jg-termin-trenner { align-self: stretch; width: 1px; margin: 12px 0; background: var(--bb-line-2); }
+.jg-pruefen-btn { min-height: 58px; padding: 0 30px; border-radius: 14px; }
+.jg-termin-info { min-height: 1.5em; margin: 8px 2px 0; font-size: 13.5px; line-height: 1.5; color: var(--bb-muted); }
+.jg-termin-info.is-fehler { color: #a8344b; }
+
+/* Ergebnis der Prüfung */
+.jg-ergebnis-platz:empty { display: none; }
+.jg-ergebnis { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: 16px; font-size: 15px; line-height: 1.5; }
+.jg-ergebnis-ic { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; }
+.jg-ergebnis b { display: block; font-size: 16.5px; font-weight: 600; margin-bottom: 2px; }
+.jg-ergebnis > div > span { display: block; }
+.jg-ergebnis--frei { background: #e3f3ea; color: #17603f; }
+.jg-ergebnis--frei .jg-ergebnis-ic { background: #1f8f5a; color: #fff; }
+.jg-ergebnis--belegt { background: #fbe9ec; color: #8a2a3d; }
+.jg-ergebnis--belegt .jg-ergebnis-ic { background: #c2415a; color: #fff; }
+.jg-ergebnis--info { background: #f1f3f8; color: var(--bb-ink); }
+.jg-ergebnis--info .jg-ergebnis-ic { background: var(--bb-navy); color: var(--bb-gold); }
+.jg-ergebnis-link {
+  margin-top: 8px; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--font); font-size: 14.5px; font-weight: 600; color: inherit;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.jg-ergebnis-platz .tb-err { margin: 0; }
+
+.jg-daten { display: flex; flex-direction: column; gap: 18px; padding-top: 24px; border-top: 1px solid var(--bb-line); }
+.jg-daten .jg-pruefen-h { margin: 0; }
+
+/* Formular */
+.jg-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+.jg-feld--breit { grid-column: 1 / -1; }
+.jg-feld label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--bb-ink); }
+.jg-feld label small { margin-left: 4px; font-size: 12.5px; font-weight: 500; color: var(--bb-muted); }
+.jg-feld input, .jg-feld textarea {
+  width: 100%; min-height: 50px; padding: 13px 16px; border: 1px solid var(--bb-line-2); border-radius: 12px;
+  font-family: var(--font); font-size: 15.5px; color: var(--bb-ink); background: #fff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.jg-feld textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+.jg-feld input::placeholder, .jg-feld textarea::placeholder { color: var(--bb-muted); opacity: .8; }
+.jg-feld input:focus, .jg-feld textarea:focus { outline: none; border-color: var(--bb-gold); box-shadow: 0 0 0 3px rgba(239,165,0,0.22); }
+.jg-check { margin-top: 18px; }
+
+/* Absenden: Zusammenfassung + Button */
+.jg-absenden {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px;
+  padding: 18px 20px; border-radius: 18px; background: #f1f3f8;
+}
+.jg-absenden-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.jg-absenden-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--bb-hl); }
+.jg-absenden-wert { font-size: 16.5px; font-weight: 600; color: var(--bb-ink); }
+.jg-absenden-wert.is-leer { font-weight: 500; font-style: italic; color: var(--bb-muted); }
+.jg-absenden .tb-err { flex-basis: 100%; margin: 0; }
+.jg-absenden .tb-err a { color: inherit; }
+.jg-fein { margin: -14px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--bb-muted); }
+
+/* Bestätigung */
+.jg-erfolg { padding: 56px 32px; }
+.jg-erfolg .tb-recap div { display: flex; gap: 6px; }
 
 /* Tablet: Details über dem Kalender, Schritte nebeneinander */
 @media (max-width: 980px) {
@@ -135,9 +216,8 @@
   .jg-details { padding: 32px 28px; }
   .jg-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .jg-help { margin-top: 0; }
-  .jg-cal-frame { height: 960px; }
 }
-/* Handy: alles untereinander, Kalender etwas höher (Bookings stapelt dort Kalender und Uhrzeiten) */
+/* Handy: alles untereinander */
 @media (max-width: 640px) {
   .jg-container { padding: 0 12px; }
   .jg-book { border-radius: 22px; }
@@ -145,7 +225,12 @@
   .jg-steps { grid-template-columns: 1fr; }
   .jg-cal-bar { padding: 0 16px; }
   .jg-cal-dots { display: none; }
-  .jg-cal-frame { height: 1080px; }
+  .jg-wunsch { padding: 26px 16px 28px; gap: 20px; }
+  .jg-pruefen-zeile { flex-direction: column; }
+  .jg-pruefen-btn { width: 100%; }
+  .jg-felder { grid-template-columns: 1fr; }
+  .jg-absenden .bb-btn { width: 100%; }
+  .jg-erfolg { padding: 40px 18px; }
 }
 
 /* Langes Wort in der Überschrift: weiches Trennzeichen zulassen

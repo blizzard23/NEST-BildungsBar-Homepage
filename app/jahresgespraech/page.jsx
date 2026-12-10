@@ -1,9 +1,10 @@
-import html from "@/content/jahresgespraech";
+import { heroHtml, detailsHtml } from "@/content/jahresgespraech";
+import JahresgespraechBuchung from "@/components/JahresgespraechBuchung";
 
 export const metadata = {
-  title: "Jahresplanungsgespräch 2027 – Termin buchen | NEST BildungsBar",
+  title: "Jahresplanungsgespräch 2027 – Wunschtermin wählen | NEST BildungsBar",
   description:
-    "Lass uns gemeinsam dein Ausbildungsjahr 2027 planen: In 45 Minuten schauen wir, welche NEST Explore Termine und Workshops zu dir passen. Termin direkt im Kalender buchen.",
+    "Lass uns gemeinsam dein Ausbildungsjahr 2027 planen: In 60 Minuten schauen wir bei dir vor Ort, welche NEST Explore Termine und Workshops zu dir passen. Wunschtermin direkt im Kalender wählen.",
 };
 
 // Wie im Root-Layout: Cache-Busting über den Commit-SHA.
@@ -14,7 +15,17 @@ export default function Page() {
     <>
       {/* bb.css lädt das Root-Layout; hier nur die seitenspezifischen Ergänzungen */}
       <link rel="stylesheet" href={`/assets/jahresgespraech.css?v=${V}`} />
-      <div dangerouslySetInnerHTML={{ __html: html }} />
+      <div dangerouslySetInnerHTML={{ __html: heroHtml }} />
+
+      {/* KALENDER · Buchungskarte: Termindetails links, Wunschtermin rechts */}
+      <section className="bb-sec bb-sec--band jg-book-sec" id="kalender">
+        <div className="container jg-container">
+          <div className="jg-book">
+            <aside className="jg-details" dangerouslySetInnerHTML={{ __html: detailsHtml }} />
+            <JahresgespraechBuchung />
+          </div>
+        </div>
+      </section>
     </>
   );
 }

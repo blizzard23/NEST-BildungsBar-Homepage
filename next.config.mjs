@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 
-// Interne Seiten (Vertriebscockpit, Ausbildungscheck): nicht in Suchmaschinen, nicht einbettbar, nie cachen.
+// Interne Seiten (Vertriebscockpit, Ausbildungscheck) und Seiten mit Token in der URL:
+// nicht in Suchmaschinen, nicht einbettbar, nie cachen, kein Referrer.
 const INTERN = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -17,6 +18,9 @@ const nextConfig = {
       { source: "/ausbildungscheck", headers: INTERN },
       { source: "/api/ausbildungscheck", headers: INTERN },
       { source: "/api/ausbildungscheck/:path*", headers: INTERN },
+      // Abmelde-Link aus den Veranstaltungs-Mails: Token steht in der URL
+      { source: "/veranstaltungen/abmelden", headers: INTERN },
+      { source: "/api/veranstaltung-abmeldung", headers: INTERN },
     ];
   },
 };

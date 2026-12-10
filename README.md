@@ -79,6 +79,10 @@ git push -u origin main
      ausführen. Setzt die Tabellen von NEST Explore (`messe_termine`, `messe_gutscheine`, Migration
      `messe_jahresgutscheine`) und `partner-kooperation.sql` voraus. Im Projekt ist das bereits als Migration `explore_termin_alarm`
      eingespielt; das Skript ist wiederholbar und enthält am Ende die Befehle zum Zurückbauen.
+   - Für **Erinnerung & Abmeldung bei Veranstaltungen** (siehe Abschnitt 5)
+     `supabase/veranstaltung-erinnerung-abmeldung.sql` ausführen (nach
+     `veranstaltung-anmeldungen.sql`; Migration `veranstaltung_erinnerung_abmeldung`). Wiederholbar,
+     Befehle zum Zurückbauen stehen am Ende.
 3. **Project Settings → API** → kopiere:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` Key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -127,6 +131,9 @@ git push -u origin main
 Er sucht alle Buchungen für **morgen** und schickt eine freundliche Erinnerung per
 **E-Mail** (Resend bzw. SMTP) und – falls konfiguriert – per **WhatsApp**. Damit nichts doppelt
 verschickt wird, wird je Buchung `erinnert_am` gesetzt.
+Im selben Lauf bekommen alle Unternehmen, die zu einer **Veranstaltung von morgen** angemeldet
+(und nicht abgemeldet) sind, eine Erinnerungsmail mit **Abmelde-Button** (siehe Abschnitt 5).
+Die beiden Teile laufen unabhängig: Scheitert einer, läuft der andere trotzdem.
 
 - Pflicht dafür: `SUPABASE_SERVICE_ROLE_KEY` (Cron liest ohne Login) und `CRON_SECRET`.
 - **WhatsApp** läuft über die **WhatsApp Cloud API (Meta)**. Du brauchst: ein WhatsApp-
@@ -231,6 +238,20 @@ Jeder weitere `git push` deployt automatisch neu.
 - **Stellen:** Partner legen sie selbst im Portal an (oder du im Supabase-Table-Editor).
 - **Blog:** Tabelle `posts` → Zeile anlegen, `published = true`. `inhalt` ist HTML.
 - **Veranstaltungen & Blog:** im Partner-Portal → Admin-Bereich (Login als `info@nest-bildungsbar.de`).
+- **Veranstaltungen: Erinnerung & Abmeldung.** Nach der Anmeldung (Seite `/veranstaltungen`,
+  aus dem Portal über „Details & Anmeldung“) kommt die Bestätigung mit Kalenderdatei und
+  Abmelde-Link, **am Vortag** (Cron, 16:00 UTC) eine Erinnerung mit Button „Von der Veranstaltung
+  abmelden“. Der Link führt auf `/veranstaltungen/abmelden?t=<token>`: Die Seite zeigt die
+  Anmeldung, abgemeldet wird erst per Klick (Mail-Scanner öffnen Links vorab). Im
+  **Partner-Portal** zeigt die Veranstaltungskarte „Ihr seid angemeldet“ mit einem
+  **Abmelden**-Button je Person. Dazu zählen Anmeldungen, die eingeloggt abgeschickt wurden (die
+  Seite `/veranstaltungen` erkennt den Portal-Login, füllt Unternehmen und E-Mail vor und
+  speichert `partner_id`), und solche mit der Adresse des Portal-Zugangs. Bei jeder Abmeldung
+  bekommt das Team eine Mail und das Unternehmen eine Bestätigung. Im Admin-Bereich bleiben
+  Abgemeldete durchgestrichen sichtbar, zählen aber nicht mehr mit (auch nicht im
+  Namensschilder-Export und in der Anzeige „x Unternehmen angemeldet“). Abmelden geht bis
+  einschließlich zum Veranstaltungstag. Mailtexte: `lib/veranstaltungMail.js`, Logik und Rechte:
+  `supabase/veranstaltung-erinnerung-abmeldung.sql`, API: `app/api/veranstaltung-abmeldung`.
 - **Terminbuchungen:** ein fester Slot **17:00 Uhr** pro Beratungstag. Beratungstage je
   Standort: **Wuppertal & Essen Di/Do, Solingen Mo, Remscheid Mi** (jeweils 17–19 Uhr).
   Kapazität pro Tag: **Wuppertal 4 / Essen 2 / Solingen 2 / Remscheid 2**. Solingen und

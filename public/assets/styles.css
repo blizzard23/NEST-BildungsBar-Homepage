@@ -1079,6 +1079,23 @@ h1, h2, h3 { hyphens: none !important; overflow-wrap: break-word; }
   min-height: 4.8em; /* 3 Zeilen x line-height 1.6 */
 }
 .va-card-btn { margin-top: auto; width: 100%; justify-content: center; padding: 10px 16px; font-size: 14px; }
+/* Angemeldet: Statuskasten statt Teaser (gleiche Mindesthöhe), Abmelde-Button je Anmeldung */
+.va-card--angemeldet { border-color: rgba(31,143,90,0.45); }
+.va-card-status {
+  margin: 0 0 14px; padding: 9px 11px; min-height: 4.8em; box-sizing: border-box;
+  border-radius: 10px; background: rgba(31,143,90,0.08); font-size: 13px; line-height: 1.45;
+}
+.va-card-status-titel { display: block; font-weight: 800; color: #17603f; margin-bottom: 5px; }
+.va-card-status-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text-soft); }
+.va-card-status-zeile + .va-card-status-zeile { margin-top: 5px; }
+.va-card-status-zeile > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-card-abmelden {
+  flex-shrink: 0; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 4px 12px; border-radius: 999px; background: #fff; color: #a8344b; border: 1px solid #e7b9c3;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.va-card-abmelden:hover { background: #a8344b; color: #fff; border-color: #a8344b; }
+.va-card-abmelden:disabled { opacity: 0.6; cursor: wait; }
 
 /* Kalender der Terminbuchung: siehe termin.css */
 

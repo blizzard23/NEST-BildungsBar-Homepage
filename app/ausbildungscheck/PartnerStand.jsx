@@ -245,9 +245,6 @@ function PortalBlock({ po, laedt }) {
 function gespraechsImpulse(np, po) {
   const out = [];
   if (np?.eingerichtet && !np.fehler) {
-    // Spitzenreiter nur nennen, wenn ein Spiel klar öfter lief als die anderen
-    const [erstes, zweites] = [...np.spiele].filter((g) => g.runden).sort((x, y) => y.runden - x.runden);
-    const top = erstes && (!zweites || erstes.runden > zweites.runden) ? erstes : null;
     if (!np.konten.length && !np.spiele.length) {
       out.push({ id: "np-neu", text: "Noch kein NESTplay-Konto: Ein eigenes Quiz ist in der Partnerschaft enthalten. Anbieten, das erste Spiel gemeinsam zu erstellen." });
     } else if (!np.live && np.entwuerfe) {
@@ -256,14 +253,9 @@ function gespraechsImpulse(np, po) {
       out.push({ id: "np-leer", text: "NESTplay-Konto vorhanden, aber noch kein Spiel: Ein erstes Quiz gemeinsam erstellen?" });
     } else if (!np.runden) {
       out.push({ id: "np-ungespielt", text: "Die Spiele sind online, wurden aber noch nicht gespielt: Fragen, wo sie eingesetzt werden können (Schulbesuche, Messe, Social Media), und den Link mitgeben." });
-    } else {
-      out.push({
-        id: "np-lauf",
-        text: `Eure Spiele wurden in ${mehrzahl(np.runden, "Runde", "Runden")} von ${zahl(np.spieler)} Mitspielenden gespielt${top ? `, am häufigsten „${top.name}“ (${mehrzahl(top.runden, "Runde", "Runden")})` : ""}. Guter Einstieg in den Rückblick: Was davon habt ihr mitbekommen?`,
-      });
     }
     if (np.live && np.entwuerfe) {
-      out.push({ id: "np-rest", text: `Dazu ${mehrzahl(np.entwuerfe, "Entwurf", "Entwürfe")}: Fertigstellen oder löschen?` });
+      out.push({ id: "np-rest", text: `${mehrzahl(np.entwuerfe, "Entwurf liegt", "Entwürfe liegen")} noch auf NESTplay: Fertigstellen oder löschen?` });
     }
   }
   if (po && !po.fehler) {

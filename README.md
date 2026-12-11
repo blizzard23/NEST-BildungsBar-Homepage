@@ -129,8 +129,9 @@ git push -u origin main
 
 `vercel.json` enthält einen **täglichen Cron** (`/api/cron/erinnerungen`, 16:00 UTC).
 Er sucht alle Buchungen für **morgen** und schickt eine freundliche Erinnerung per
-**E-Mail** (Resend bzw. SMTP) und – falls konfiguriert – per **WhatsApp**. Damit nichts doppelt
-verschickt wird, wird je Buchung `erinnert_am` gesetzt.
+**E-Mail** (Resend bzw. SMTP) und – wenn die Person das bei der Buchung angehakt hat – zusätzlich
+per **WhatsApp**. Damit nichts doppelt verschickt wird, wird je Buchung `erinnert_am` gesetzt.
+Abgesagte Termine (`abgesagt_am`) werden nicht erinnert.
 Bestätigung und Erinnerung an Gäste baut `lib/terminMail.js`: Text + HTML mit Adresse des
 Standorts, Kontakt und Impressum, Antworten gehen per Reply-To an `MAIL_TO`; die Bestätigung
 hat zusätzlich einen Kalenderanhang (`termin.ics`, eine Stunde). Die Standort-Adressen dort
@@ -141,11 +142,42 @@ Die beiden Teile laufen unabhängig: Scheitert einer, läuft der andere trotzdem
 
 - Pflicht dafür: `SUPABASE_SERVICE_ROLE_KEY` (Cron liest ohne Login) und `CRON_SECRET`.
 - **WhatsApp** läuft über die **WhatsApp Cloud API (Meta)**. Du brauchst: ein WhatsApp-
-  Business-Konto, eine Telefonnummern-ID, ein dauerhaftes Token und ein **genehmigtes
-  Template** mit genau einer Variablen `{{1}}` (dort wird „Datum um Uhrzeit in Ort"
-  eingesetzt), z. B. Template `terminerinnerung`:
-  *„Hallo! Erinnerung: Dein Termin bei der NEST BildungsBar ist morgen, {{1}}. Wir freuen uns auf dich!"*
-  Ohne diese WhatsApp-Variablen wird nur die E-Mail-Erinnerung verschickt.
+  Business-Konto, eine Telefonnummern-ID, ein dauerhaftes Token und diese **genehmigte
+  Vorlage** (Kategorie „Utility“, Sprache Deutsch, Name z. B. `terminerinnerung`):
+
+  > Hey {{1}}, hier ist noch eine kurze Erinnerung an deinen Termin morgen um {{2}} in der
+  > NEST BildungsBar. Du findest uns hier: {{3}}
+  >
+  > Bring gern alles mit, was du schon vorbereitet hast – zum Beispiel deinen Lebenslauf,
+  > Zeugnisse oder Praktikumsbescheinigungen. Dann können wir direkt loslegen.
+  >
+  > Du kannst doch nicht kommen? Dann sag den Termin bitte über den Button unten ab, damit
+  > wir den Platz an jemand anderen vergeben können.
+  >
+  > Wir freuen uns auf dich!
+
+  `{{1}}` = Vorname, `{{2}}` = Uhrzeit („17:00 Uhr“), `{{3}}` = Adresse des Standorts
+  (`WHATSAPP_ADRESSEN` in `lib/whatsapp.js`, z. B. „coworkit, Grünewalder Str. 29-31, 42657 Solingen“). Dazu ein **Button „Termin absagen“** vom Typ
+  „Website aufrufen“, **dynamisch**, URL `https://nest-bildungsbar.de/termin-absagen/{{1}}`
+  (der Code setzt den Absage-Schlüssel der Buchung ein). Eine Vorlage **ohne** Button geht
+  auch, dann in Vercel `WHATSAPP_ABSAGE_BUTTON=aus` setzen.
+  Ohne die WhatsApp-Variablen wird nur die E-Mail-Erinnerung verschickt.
+- **WhatsApp nur mit Einwilligung:** Im Buchungsformular (`/terminbuchung`) gibt es die Checkbox
+  „Erinnere mich zusätzlich per WhatsApp“. Ist sie angehakt, wird die Telefonnummer Pflicht und
+  die Buchung bekommt `whatsapp_erinnerung = true`. Nur an diese Buchungen schickt der Cron eine
+  WhatsApp. Dafür muss die Spalte in Supabase existieren (`supabase/buchungen.sql` ausführen).
+- Die Checkbox erscheint **erst, wenn `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` und
+  `WHATSAPP_TEMPLATE` gesetzt sind** (Seite wird beim Build gerendert → nach dem Setzen der
+  Variablen einmal neu deployen). Versandlogik: `lib/whatsapp.js`; Fehler stehen in den
+  Vercel-Logs („WhatsApp-Erinnerung fehlgeschlagen …“).
+- **Absagen per Link:** Jede Buchung hat einen geheimen Schlüssel (`absage_token`). Der Link
+  `/termin-absagen/<token>` steht in Bestätigung und Erinnerung (Mail) und hinter dem Button
+  der WhatsApp-Erinnerung. Die Seite zeigt den Termin, abgesagt wird erst per Klick (Link-
+  Vorschauen und Mail-Scanner öffnen Links vorab). Danach: `abgesagt_am` gesetzt, Platz sofort
+  wieder buchbar, keine Erinnerung mehr, Mail ans Team und Bestätigung an den Gast. Im
+  Partner-Portal steht die Buchung durchgestrichen als „abgesagt“. Absagen geht bis
+  einschließlich zum Termintag. Code: `lib/terminAbsage.js`, `app/api/termin-absage`,
+  `components/TerminAbsagen.jsx`; Spalten in `supabase/buchungen.sql`.
 - Cron testen: den Endpoint manuell aufrufen mit Header `Authorization: Bearer <CRON_SECRET>`.
 
 ### Mailversand (Resend, sonst lima-city SMTP)

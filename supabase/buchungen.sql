@@ -16,11 +16,21 @@ create table if not exists public.buchungen (
   schule      text,
   nachricht   text,
   erinnert_am date,
+  whatsapp_erinnerung boolean not null default false, -- Opt-in aus dem Buchungsformular
+  absage_token uuid not null default gen_random_uuid(), -- Schlüssel für den Absage-Link
+  abgesagt_am  timestamptz,                              -- gesetzt = vom Gast abgesagt
   created_at  timestamptz not null default now()
 );
 
 -- Falls die Tabelle schon ohne diese Spalte existiert:
 alter table public.buchungen add column if not exists erinnert_am date;
+-- WhatsApp-Erinnerung nur mit Einwilligung (Checkbox im Buchungsformular)
+alter table public.buchungen add column if not exists whatsapp_erinnerung boolean not null default false;
+-- Absage per Link (/termin-absagen/<token>, lib/terminAbsage.js). Bestehende
+-- Buchungen bekommen beim Anlegen der Spalte automatisch je einen eigenen Schlüssel.
+alter table public.buchungen add column if not exists absage_token uuid not null default gen_random_uuid();
+alter table public.buchungen add column if not exists abgesagt_am timestamptz;
+create unique index if not exists buchungen_absage_token_key on public.buchungen (absage_token);
 
 alter table public.buchungen enable row level security;
 
@@ -43,6 +53,7 @@ language sql security definer set search_path = public as $$
   select datum, count(*)::bigint
   from public.buchungen
   where standort = p_standort and datum is not null and datum >= current_date
+    and abgesagt_am is null   -- abgesagte Termine geben den Platz frei
   group by datum;
 $$;
 grant execute on function public.termin_belegung(text) to anon, authenticated;

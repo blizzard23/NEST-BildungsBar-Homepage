@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mailer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { erinnerungsMail, seitenUrl } from "@/lib/veranstaltungMail";
-import { buchungsErinnerungsMail } from "@/lib/terminMail";
+import { sendeWhatsAppErinnerung, WHATSAPP_ADRESSEN } from "@/lib/whatsapp";
+import { buchungsErinnerungsMail, STANDORT_ADRESSEN } from "@/lib/terminMail";
 
 /* Täglicher Cron (siehe vercel.json), zwei voneinander unabhängige Teile:
    1) Terminbuchungen: allen, die MORGEN einen Beratungstermin haben, eine
-      freundliche Erinnerung per E-Mail und (optional) WhatsApp.
+      freundliche Erinnerung per E-Mail und zusätzlich per WhatsApp, wenn die
+      Person das bei der Buchung angehakt hat (Spalte whatsapp_erinnerung,
+      Opt-in; Versand in lib/whatsapp.js). Beide enthalten den Absage-Link
+      (lib/terminAbsage.js); abgesagte Termine werden nicht erinnert.
    2) Veranstaltungen: allen Unternehmen, die zu einer Veranstaltung von
       MORGEN angemeldet (und nicht abgemeldet) sind, eine Erinnerung mit
       Abmelde-Button.
@@ -22,43 +26,6 @@ function morgenISO() {
   const [j, m, t] = heute.split("-").map(Number);
   const d = new Date(Date.UTC(j, m - 1, t + 1));
   return d.toISOString().slice(0, 10);
-}
-
-/* Telefonnummer grob nach E.164 (für WhatsApp Cloud API, ohne führendes +). */
-function normTel(t) {
-  let n = String(t || "").replace(/[^\d+]/g, "");
-  if (!n) return "";
-  if (n.startsWith("+")) n = n.slice(1);
-  else if (n.startsWith("00")) n = n.slice(2);
-  else if (n.startsWith("0")) n = "49" + n.slice(1);
-  return /^\d{8,15}$/.test(n) ? n : "";
-}
-
-async function sendWhatsApp(tel, wann, name) {
-  const token = process.env.WHATSAPP_TOKEN;
-  const phoneId = process.env.WHATSAPP_PHONE_ID;
-  const template = process.env.WHATSAPP_TEMPLATE;
-  const lang = process.env.WHATSAPP_LANG || "de";
-  const to = normTel(tel);
-  if (!token || !phoneId || !template || !to) return false;
-  try {
-    const res = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to,
-        type: "template",
-        template: {
-          name: template,
-          language: { code: lang },
-          // Template-Body sollte genau eine Variable {{1}} enthalten (z. B. den Termin)
-          components: [{ type: "body", parameters: [{ type: "text", text: wann }] }],
-        },
-      }),
-    });
-    return res.ok;
-  } catch (e) { return false; }
 }
 
 export async function POST(req) { return handle(req); }
@@ -97,15 +64,13 @@ const IST_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function buchungsErinnerungen(sb, tag, kannMailen, von) {
   const { data: termine, error } = await sb
     .from("buchungen").select("*")
-    .eq("datum", tag).is("erinnert_am", null);
+    .eq("datum", tag).is("erinnert_am", null).is("abgesagt_am", null);
   if (error) return { fehler: error.message };
   if (!termine || !termine.length) return { anzahl: 0, mails: 0, whatsapps: 0 };
 
   const basis = seitenUrl();
   let mails = 0, whatsapps = 0;
   for (const t of termine) {
-    const wann = (t.datum_text || t.datum) + " um " + t.uhrzeit + " in " + t.standort;
-
     // Text + HTML mit Adresse, Kontakt und Impressum (lib/terminMail.js);
     // Antworten (z. B. Absagen) gehen per Reply-To ans Team.
     if (kannMailen && IST_EMAIL.test(t.email || "")) {
@@ -118,7 +83,16 @@ async function buchungsErinnerungen(sb, tag, kannMailen, von) {
       }
     }
 
-    if (await sendWhatsApp(t.telefon, wann, t.name)) whatsapps++;
+    // Nur mit ausdrücklicher Einwilligung aus dem Buchungsformular
+    if (t.whatsapp_erinnerung === true) {
+      const gesendet = await sendeWhatsAppErinnerung(t.telefon, {
+        vorname: String(t.name || "").trim().split(/\s+/)[0],
+        uhrzeit: t.uhrzeit,
+        adresse: WHATSAPP_ADRESSEN[String(t.standort || "").trim()] ||
+          STANDORT_ADRESSEN[String(t.standort || "").trim()] || "NEST BildungsBar " + t.standort,
+      }, { absageToken: t.absage_token, buchungId: t.id });
+      if (gesendet) whatsapps++;
+    }
 
     await sb.from("buchungen").update({ erinnert_am: new Date().toISOString().slice(0, 10) }).eq("id", t.id);
   }

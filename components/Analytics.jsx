@@ -36,11 +36,14 @@ export default function ConsentAnalytics() {
   return erlaubt ? <Analytics beforeSend={ohneToken} /> : null;
 }
 
-/* Abmelde-Links aus Mails tragen ein geheimes Token in der URL – das gehört
-   nicht in die Statistik. */
+/* Abmelde- und Absage-Links aus Mails und WhatsApp tragen ein geheimes Token
+   in der URL – das gehört nicht in die Statistik. */
 function ohneToken(event) {
   if (event.url && event.url.includes("/veranstaltungen/abmelden")) {
     return { ...event, url: event.url.split("?")[0] };
+  }
+  if (event.url && event.url.includes("/termin-absagen/")) {
+    return { ...event, url: event.url.replace(/\/termin-absagen\/[^/?#]+/, "/termin-absagen") };
   }
   return event;
 }

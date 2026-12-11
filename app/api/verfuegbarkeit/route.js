@@ -31,7 +31,8 @@ export async function GET(req) {
   if (admin) {
     const { data, error } = await admin
       .from("buchungen").select("datum")
-      .eq("standort", standort).gte("datum", heuteISO()).not("datum", "is", null);
+      .eq("standort", standort).gte("datum", heuteISO()).not("datum", "is", null)
+      .is("abgesagt_am", null); // abgesagte Termine geben den Platz frei
     if (!error && data) {
       data.forEach((r) => { const k = String(r.datum).slice(0, 10); belegung[k] = (belegung[k] || 0) + 1; });
       mitReserviert(standort, belegung, heuteISO());

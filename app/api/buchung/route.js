@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mailer";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -6,6 +7,7 @@ import { clientIp, rateLimitErreicht, spamGrund } from "@/lib/spamSchutz";
 import { reserviertAm } from "@/lib/terminReserviert";
 import { buchungsBestaetigungsMail } from "@/lib/terminMail";
 import { seitenUrl } from "@/lib/veranstaltungMail";
+import { whatsappKonfiguriert } from "@/lib/whatsapp";
 
 /* Terminbuchung: speichert die Anfrage in Supabase (Tabelle "buchungen")
    UND verschickt eine E-Mail über SMTP (lima-city).
@@ -31,7 +33,15 @@ export async function POST(req) {
     telefon: clean(b.telefon, 60),
     schule: clean(b.schule, 160),
     nachricht: clean(b.nachricht, 2000),
+    // Schlüssel für den Absage-Link (lib/terminAbsage.js). Hier erzeugt, weil
+    // die Bestätigungsmail ihn braucht und Besucher die Tabelle nicht lesen dürfen.
+    absage_token: randomUUID(),
   };
+  // Freiwillige WhatsApp-Erinnerung (Opt-in im Formular). Nur speichern, wenn
+  // eine brauchbare Telefonnummer da ist und WhatsApp überhaupt eingerichtet ist –
+  // sonst würden wir in der Bestätigungsmail etwas versprechen, das nicht kommt.
+  buchung.whatsapp_erinnerung = b.whatsapp === true && whatsappKonfiguriert() &&
+    buchung.telefon.replace(/\D/g, "").length >= 10;
   if (!buchung.name || !buchung.standort || !buchung.uhrzeit) {
     return NextResponse.json({ ok: false, error: "Pflichtfelder fehlen" }, { status: 400 });
   }
@@ -83,7 +93,8 @@ export async function POST(req) {
     if (admin) {
       const { count, error } = await admin
         .from("buchungen").select("*", { count: "exact", head: true })
-        .eq("standort", buchung.standort).eq("datum", buchung.datum);
+        .eq("standort", buchung.standort).eq("datum", buchung.datum)
+        .is("abgesagt_am", null); // abgesagte Termine geben den Platz frei
       if (!error) { anzahl = count || 0; gezaehlt = true; }
     }
     if (!gezaehlt && sb) {
@@ -102,9 +113,20 @@ export async function POST(req) {
 
   // 1) In Supabase speichern (RLS erlaubt öffentliches INSERT)
   if (sb) {
-    const { error } = await sb.from("buchungen").insert(buchung);
+    let { error } = await sb.from("buchungen").insert(buchung);
+    // Spalten für Absage-Link/WhatsApp noch nicht angelegt (supabase/buchungen.sql)?
+    // Dann die Buchung ohne sie speichern, statt sie zu verlieren.
+    if (error && /absage_token|whatsapp_erinnerung/.test(error.message || "")) {
+      console.warn("buchungen: Spalten absage_token/whatsapp_erinnerung fehlen – Buchung ohne gespeichert.");
+      const { absage_token, whatsapp_erinnerung, ...ohne } = buchung; // eslint-disable-line no-unused-vars
+      ({ error } = await sb.from("buchungen").insert(ohne));
+      if (!error) { buchung.absage_token = null; buchung.whatsapp_erinnerung = false; }
+    }
+    if (error) console.error("Buchung nicht gespeichert:", error.message);
     stored = !error;
   }
+  // Ohne gespeicherte Buchung führt der Absage-Link ins Leere
+  if (!stored) buchung.absage_token = null;
 
   // 2) E-Mail verschicken (optional, wenn ein Versandweg konfiguriert ist)
   if (mailKonfiguriert()) {
@@ -117,6 +139,7 @@ export async function POST(req) {
         "Name: " + buchung.name,
         "E-Mail: " + (buchung.email || "—"),
         "Telefon: " + (buchung.telefon || "—"),
+        "WhatsApp-Erinnerung: " + (buchung.whatsapp_erinnerung ? "ja" : "nein"),
         "Schule/Klasse: " + (buchung.schule || "—"), "",
         "Nachricht: " + (buchung.nachricht || "—"),
       ].join("\n");

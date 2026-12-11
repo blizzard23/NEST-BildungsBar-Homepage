@@ -1343,7 +1343,7 @@ export default function PartnerPortal() {
                   <h3 style={{ fontSize: "20px", fontWeight: 800, color: "var(--navy)", margin: "0 0 14px" }}>Auslastung der nächsten Termine</h3>
                   {(() => {
                     const zaehl = {};
-                    buchungen.forEach((b) => { if (b.datum) { const k = b.standort + "|" + b.datum; zaehl[k] = (zaehl[k] || 0) + 1; } });
+                    buchungen.forEach((b) => { if (b.datum && !b.abgesagt_am) { const k = b.standort + "|" + b.datum; zaehl[k] = (zaehl[k] || 0) + 1; } });
                     return (
                       <div className="card-grid cols-2" style={{ marginBottom: "32px" }}>
                         {["Wuppertal", "Essen", "Solingen", "Remscheid"].map((ort) => (
@@ -1377,8 +1377,10 @@ export default function PartnerPortal() {
                   {(() => {
                   const heuteISO = new Date().toISOString().slice(0, 10);
                   const buchungenAktiv = buchungen.filter((b) => !b.datum || b.datum >= heuteISO);
+                  // Abgesagte (Absage-Link) bleiben durchgestrichen sichtbar, zählen aber nicht mit
+                  const nichtAbgesagt = (liste) => liste.filter((b) => !b.abgesagt_am);
                   return (<>
-                  <h3 style={{ fontSize: "20px", fontWeight: 800, color: "var(--navy)", margin: "0 0 4px" }}>Terminbuchungen ({buchungenAktiv.length})</h3>
+                  <h3 style={{ fontSize: "20px", fontWeight: 800, color: "var(--navy)", margin: "0 0 4px" }}>Terminbuchungen ({nichtAbgesagt(buchungenAktiv).length})</h3>
                   <p style={{ color: "var(--text-soft)", fontSize: "14px", margin: "0 0 14px" }}>Nach Standort gebündelt – ein Klick zeigt die dort gebuchten Termine.</p>
                   {(() => {
                     // Nach Standort bündeln; ein Standort ohne anstehende Buchungen
@@ -1401,30 +1403,35 @@ export default function PartnerPortal() {
                               key={ort}
                               titel={ort}
                               unter={keys.length ? "Nächster Termin: " + naechster + " · " + keys.length + (keys.length === 1 ? " Tag belegt" : " Tage belegt") : "Keine anstehenden Buchungen"}
-                              meta={liste.length ? liste.length + (liste.length === 1 ? " Gast" : " Gäste") : "frei"}
-                              metaFarbe={liste.length ? undefined : "var(--text-mute)"}
+                              meta={nichtAbgesagt(liste).length ? nichtAbgesagt(liste).length + (nichtAbgesagt(liste).length === 1 ? " Gast" : " Gäste") : "frei"}
+                              metaFarbe={nichtAbgesagt(liste).length ? undefined : "var(--text-mute)"}
                             >
                               {keys.length ? keys.map((k, i) => {
                                 const list = tage[k];
                                 const first = list[0];
                                 const res = reserviertAm(ort, first.datum);
-                                const belegt = list.length + res;
+                                const abgesagt = list.length - nichtAbgesagt(list).length;
+                                const belegt = nichtAbgesagt(list).length + res;
                                 const voll = cap && belegt >= cap;
                                 return (
                                   <Aufklapper
                                     key={k}
                                     standardOffen={i === 0}
                                     titel={first.datum_text || first.datum || "Ohne Datum"}
-                                    meta={belegt + (cap ? "/" + cap : "") + " belegt" + (res ? " (" + res + " reserviert)" : "") + (voll ? " · ausgebucht" : "")}
+                                    meta={belegt + (cap ? "/" + cap : "") + " belegt" + (res ? " (" + res + " reserviert)" : "") + (voll ? " · ausgebucht" : "") + (abgesagt ? " · " + abgesagt + " abgesagt" : "")}
                                     metaFarbe={voll ? "#c2415a" : undefined}
                                   >
                                     {list.map((bu) => (
                                       <div key={bu.id} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
-                                        <div>
-                                          <p style={{ margin: "0 0 2px", fontWeight: 700, color: "var(--navy)" }}>{bu.name} <span style={{ fontWeight: 600, color: "var(--text-mute)" }}>· {bu.uhrzeit}</span></p>
+                                        <div style={bu.abgesagt_am ? { opacity: 0.6 } : undefined}>
+                                          <p style={{ margin: "0 0 2px", fontWeight: 700, color: "var(--navy)" }}>
+                                            <span style={bu.abgesagt_am ? { textDecoration: "line-through" } : undefined}>{bu.name}</span> <span style={{ fontWeight: 600, color: "var(--text-mute)" }}>· {bu.uhrzeit}</span>
+                                            {bu.abgesagt_am ? <span style={{ marginLeft: "8px", fontSize: "12px", fontWeight: 800, color: "#c2415a" }}>abgesagt am {new Date(bu.abgesagt_am).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</span> : null}
+                                          </p>
                                           <p style={{ margin: 0, fontSize: "14px", color: "var(--text-soft)" }}>
                                             {bu.email ? <a href={`mailto:${bu.email}`}>{bu.email}</a> : "—"}
                                             {bu.telefon ? <> · <a href={`tel:${bu.telefon}`}>{bu.telefon}</a></> : ""}
+                                            {bu.whatsapp_erinnerung ? <span style={{ color: "#1a8550", fontWeight: 600 }}> · WhatsApp-Erinnerung</span> : ""}
                                           </p>
                                           {bu.schule ? <p style={{ margin: "2px 0 0", fontSize: "13px", color: "var(--text-mute)" }}>{bu.schule}</p> : null}
                                           {bu.nachricht ? <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--text-soft)" }}>„{bu.nachricht}"</p> : null}

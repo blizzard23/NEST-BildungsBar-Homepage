@@ -21,6 +21,9 @@ const nextConfig = {
       // Abmelde-Link aus den Veranstaltungs-Mails: Token steht in der URL
       { source: "/veranstaltungen/abmelden", headers: INTERN },
       { source: "/api/veranstaltung-abmeldung", headers: INTERN },
+      // Absage-Link für Beratungstermine (Mails + WhatsApp): Token steht in der URL
+      { source: "/termin-absagen/:token*", headers: INTERN },
+      { source: "/api/termin-absage", headers: INTERN },
     ];
   },
 };

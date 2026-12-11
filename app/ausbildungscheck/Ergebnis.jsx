@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { JAHR, MAX_EMPFEHLUNGEN, THEMEN, empfehlungen, euro, monateText, themenWerte, zusammenfassung } from "@/lib/ausbildungscheck";
+import { JAHR, MAX_EMPFEHLUNGEN, THEMEN, empfehlungen, euro, monateText, partnerText, themenWerte, zusammenfassung } from "@/lib/ausbildungscheck";
 import { Ic, ZahlFeld } from "./Bausteine";
 import { setzePfad } from "./Interview";
 import { geheZu } from "./hilfe";
@@ -552,6 +552,7 @@ function Nachbereitung({ check, firma, einstellungen, integrationen, emp, onZu, 
               <div><dt>Budget {JAHR}</dt><dd>{r.budget || "–"}{r.budgetZeitpunkt ? ` · ${r.budgetZeitpunkt}` : ""}</dd></div>
               <div><dt>Zeitfenster</dt><dd>{monateText(r.monate) || "–"}{(r.tage || []).length ? ` · ${r.tage.join(", ")}` : ""}{r.dauer ? ` · ${r.dauer}` : ""}</dd></div>
               <div><dt>Offene Termine</dt><dd>{o.interesse || "–"}{monateText(o.monate) ? ` · ${monateText(o.monate)}` : ""}{o.tageszeit ? ` · ${o.tageszeit}` : ""}</dd></div>
+              <div><dt>NESTplay & Portal</dt><dd>{partnerText(a.partner) || "–"}{a.flags?.nestplayWunsch ? ` · neues Spiel ${JAHR}: ${a.flags.nestplayWunsch}` : ""}</dd></div>
             </dl>
             <details className="ac-details">
               <summary>Zusammenfassung als Text</summary>

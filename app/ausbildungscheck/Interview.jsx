@@ -22,6 +22,7 @@ import {
 } from "@/lib/ausbildungscheck";
 import { Chips, Ic, MonatsWahl, Notiz, Skala, TextFeld, ZahlFeld } from "./Bausteine";
 import { geheZu } from "./hilfe";
+import PartnerStand from "./PartnerStand";
 
 /* Das Interview: ein Schritt pro Seite, große Tippflächen, alles sofort gespeichert. */
 
@@ -128,6 +129,8 @@ export default function Interview({ check, firma, schritt, aendern, speicher, me
             ) : null}
           </section>
         ) : null}
+
+        {s.partnerStand ? <PartnerStand firma={firma} a={a} setze={setze} abgeschlossen={check.status === "abgeschlossen"} /> : null}
 
         {s.fragen.map((f) => (
           <section key={f.id} className="ac-karte ac-frage">

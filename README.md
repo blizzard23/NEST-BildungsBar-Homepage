@@ -448,6 +448,13 @@ beide Seiten), gleiche Partnerliste aus dem Bewerbungstool. Im Cockpit oben verl
   Zeitfenster) · Offene Termine · Top 3 des Partners. Jede Frage hat eine Skala 1–5
   (1 = großer Handlungsbedarf, 5 = läuft sehr gut) und ein Notizfeld. Alles wird automatisch
   gespeichert und zusätzlich im Browser zwischengespeichert (WLAN-Ausfall beim Partner).
+- **Rückblick: Stand der Partnerschaft** (`lib/ausbildungscheckPartner.js`, automatisch beim
+  Öffnen): NESTplay-Spiele des Unternehmens (online / Entwurf, gespielte Runden und Mitspielende,
+  Link zum Spiel), ob es ein Kundenkonto auf NESTplay hat und ob es im Partner-Portal registriert
+  ist (Logins mit letzter Anmeldung, Registrierungen ohne Zuordnung). Daraus entstehen
+  Gesprächsimpulse. Zuordnung über `partner_firmen` (Cockpit-Firma, `nestplay_ref`), sonst über
+  den Firmennamen. Nutzt `NEXT_PUBLIC_NESTPLAY_SUPABASE_URL` / `…_ANON_KEY` wie das Partner-Portal.
+  Der Stand wird mit dem Gespräch gespeichert und steht in Zusammenfassung und HubSpot-Notiz.
 - **Ergebnis:** Ausbildungsprofil + höchstens drei Empfehlungen mit Preis, bei zwei oder mehr
   Workshops im Betrieb als Paket mit Rabatt. „PDF" druckt genau dieses Blatt (Druckdialog →
   „Als PDF sichern"). Budget, Entscheider und Export stehen nur in der „Nachbereitung".
@@ -475,7 +482,7 @@ beide Seiten), gleiche Partnerliste aus dem Bewerbungstool. Im Cockpit oben verl
   bei mehreren Treffern fragt die App nach.
 - **Einrichtung:** `supabase/ausbildungscheck.sql` im SQL-Editor ausführen (nach `vertrieb.sql`).
 - **Technik:** `app/ausbildungscheck/` (Seite, Interview, Ergebnis, Auswertung, Einstellungen),
-  `app/api/ausbildungscheck/` (Daten, Einstellungen, Lexoffice, HubSpot), `lib/ausbildungscheck.js`
+  `app/api/ausbildungscheck/` (Daten, Einstellungen, Partner-Stand, Lexoffice, HubSpot), `lib/ausbildungscheck.js`
   (Leitfaden, Regeln, Preise – von Seite und Server gemeinsam genutzt),
   `lib/ausbildungscheckServer.js`, `public/assets/ausbildungscheck.css`.
 

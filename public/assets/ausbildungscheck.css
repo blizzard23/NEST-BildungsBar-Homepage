@@ -204,6 +204,51 @@
 .ac-notiz:not(:placeholder-shown) { border-style: solid; background: #fff; }
 .ac-schritt-notiz { background: transparent; border-style: dashed; }
 
+/* Rückblick: Stand der Partnerschaft (NESTplay, Partner-Portal) */
+.ac-partner .ac-karte-kopfzeile { align-items: center; }
+.ac-partner .ac-legende { margin-top: 4px; }
+.ac-partner-neu svg { width: 16px; height: 16px; }
+.ac-partner-neu[disabled] svg { animation: ac-dreh 1s linear infinite; }
+@keyframes ac-dreh { to { transform: rotate(360deg); } }
+.ac-partner-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+.ac-partner-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 18px; border-radius: 16px; background: var(--ac-band); }
+.ac-partner-block h4 { margin: 0; font-size: 15px; font-weight: 800; color: var(--ac-navy); }
+.ac-partner-leer { margin: 0; font-size: 15px; color: var(--ac-muted); }
+.ac-partner-zahl { display: flex; align-items: baseline; gap: 10px; }
+.ac-partner-zahl b { font-size: 34px; line-height: 1; font-weight: 800; color: var(--ac-navy); font-variant-numeric: tabular-nums; }
+.ac-partner-zahl span { font-size: 15px; font-weight: 600; color: var(--ac-text); }
+.ac-partner-zeile { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ac-text); }
+.ac-partner-zeile b { color: var(--ac-navy); }
+.ac .ac-partner-nein { color: #a8344b; }
+
+.ac-spiele { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--ac-line); }
+.ac-spiele li { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ac-line); }
+.ac-spiel-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ac-spiel-name { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ac-navy); overflow-wrap: anywhere; }
+.ac-spiel-info { font-size: 13px; color: var(--ac-muted); }
+.ac-spiel-link { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--ac-navy); }
+a.ac-spiel-link:hover { background: #e8ecf3; }
+.ac-spiel-link svg { width: 18px; height: 18px; }
+.ac-mehr { align-self: flex-start; min-height: 40px; padding: 0; cursor: pointer; border: 0; background: none; font-family: inherit; font-size: 14.5px; font-weight: 600; color: var(--ac-navy); text-decoration: underline; }
+
+.ac-portal-status { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 9999px; font-size: 15px; font-weight: 700; }
+.ac-portal-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ac-portal-status--ok { background: #e6f4ec; color: #1f7a4d; }
+.ac-portal-status--warn { background: var(--ac-gold-soft); color: var(--ac-hl); }
+.ac-portal-status--aus { background: #fdecef; color: #a8344b; }
+.ac-logins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ac-logins li { display: flex; flex-direction: column; gap: 1px; }
+.ac-login-mail { font-size: 15px; font-weight: 600; color: var(--ac-navy); overflow-wrap: anywhere; }
+.ac-login-info { font-size: 13px; color: var(--ac-muted); }
+.ac-partner-portal-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14.5px; font-weight: 600; color: var(--ac-navy); }
+.ac-partner-portal-link svg { width: 16px; height: 16px; }
+
+.ac-impulse { padding: 14px 16px; border-left: 3px solid var(--ac-gold); border-radius: 0 14px 14px 0; background: var(--ac-gold-soft); }
+.ac-impulse-titel { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ac-hl); }
+.ac-impulse ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.ac-impulse li { font-size: 15.5px; line-height: 1.5; color: var(--ac-navy); }
+.ac-impulse li.is-intern { color: var(--ac-text); }
+
 /* Offene Termine */
 .ac-offen-intro { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 24px; background: var(--ac-navy); border-color: var(--ac-navy); }
 .ac-offen-intro > div { flex: 1 1 340px; display: flex; flex-direction: column; gap: 8px; }
@@ -512,6 +557,7 @@
 
 /* ---------- Tablet hochkant und kleiner ---------- */
 @media screen and (max-width: 980px) {
+  .ac-partner-raster { grid-template-columns: 1fr; }
   .ac-kennzahlen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ac-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ac-themen { grid-template-columns: repeat(2, minmax(0, 1fr)); }

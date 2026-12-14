@@ -1,8 +1,9 @@
 /* =========================================================
    Weihnachtsgruß (/weihnachten)
-   Ergänzt styles.css (Hero, Phone-Mockup) und bb.css (Sektionen,
+   Ergänzt styles.css (Hero) und bb.css (Sektionen,
    Karten). Weihnachtlich nur über Akzente in den Hausfarben
-   Navy und Gold: Lichterkette und Schnee im Hero, Funkelsterne,
+   Navy und Gold: Lichterkette und Schnee im Hero, unser Tee als
+   Geschenk mit Anhänger, Funkelsterne,
    Christbaumkugel am Foto, Video-Platzhalter als Geschenk.
    Alle Bewegungen entfallen bei „Bewegung reduzieren“.
    ========================================================= */
@@ -61,38 +62,43 @@
 .wh-funkeln--2 { top: 68%; left: 53%; width: 11px; height: 11px; color: #FFE29A; }
 .wh-funkeln--3 { top: 20%; right: 5%; width: 13px; height: 13px; }
 
-/* Phone-Screen: Weihnachtsgruß */
-.wh-hp { gap: 9px; }
-.wh-hp svg { display: block; width: 100%; height: 100%; }
-.wh-hp-video {
-  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden;
-  background-color: var(--navy);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='%23EFA500' fill-opacity='.35'%3E%3Cpath d='M10 5c.2 2.4 1.6 3.8 4 4-2.4.2-3.8 1.6-4 4-.2-2.4-1.6-3.8-4-4 2.4-.2 3.8-1.6 4-4z'/%3E%3Ccircle cx='30' cy='29' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 40px 40px;
+/* Unser Weihnachtsgeschenk: Tee in der Kraftpapiertüte (freigestelltes Bild).
+   Tüte leicht gedreht und schwebend, Bodenschatten, Geschenkanhänger am Clip.
+   Der goldene Schein dahinter kommt von .hero-visual--phone::before. */
+.wh-tee { position: relative; z-index: 1; width: 236px; margin: 6px auto 18px; }
+/* warmer Schein hinter der Tüte (breiter als beim Phone) */
+.wh-hero-visual::before { width: 250%; height: 96%; background: radial-gradient(closest-side, rgba(239,165,0,0.26), rgba(239,165,0,0.08) 55%, rgba(239,165,0,0) 78%); }
+.wh-tee::after {
+  content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -16px; height: 40px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,0.6), rgba(0,0,0,0));
 }
-.wh-hp-band { position: absolute; background: linear-gradient(90deg, #B97F00, #EFA500 30%, #FFD36B 50%, #EFA500 70%, #B97F00); }
-.wh-hp-band--s { top: 0; bottom: 0; left: 50%; width: 9px; transform: translateX(-50%); }
-.wh-hp-band--w { left: 0; right: 0; top: 50%; height: 9px; transform: translateY(-50%); background: linear-gradient(180deg, #B97F00, #EFA500 30%, #FFD36B 50%, #EFA500 70%, #B97F00); }
-.wh-hp-play {
-  position: relative; z-index: 1; width: 34px; height: 34px; padding: 10px 9px 10px 11px; border-radius: 50%;
-  background: #fff; color: var(--navy); box-shadow: 0 0 0 5px rgba(255,255,255,0.22);
+.wh-tee-dreh { position: relative; display: block; transform: rotate(-3deg); }
+.wh-tee-bild {
+  display: block; width: 100%; height: auto;
+  filter: drop-shadow(22px 30px 34px rgba(0,0,0,0.5)) drop-shadow(0 0 1px rgba(0,0,0,0.4));
 }
-.wh-hp-video small {
-  position: absolute; z-index: 1; left: 7px; bottom: 6px; padding: 2px 7px; border-radius: 9999px;
-  background: rgba(12,24,41,0.78); color: #fff; font-size: 8px; font-weight: 700;
+/* Faden vom Clip zum Anhänger: Koordinaten im Bild (430 × 960) */
+.wh-tee-faden { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* Anhänger: das Loch sitzt genau auf left/top, gedreht wird um das Loch */
+.wh-tee-anhaenger {
+  position: absolute; left: 90%; top: 9.5%; z-index: 2;
+  display: flex; flex-direction: column; gap: 1px; padding: 9px 14px 10px 26px; border-radius: 6px 10px 10px 6px;
+  background: #FFFBF0; color: var(--navy); box-shadow: 0 12px 24px rgba(0,0,0,0.35);
+  font-family: var(--font); font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  transform-origin: 12px 50%; transform: translate(-12px, -50%) rotate(12deg);
 }
-.wh-hp-karte { display: flex; align-items: center; gap: 9px; background: var(--navy); border-radius: 12px; padding: 9px 10px; color: #fff; }
-.wh-hp-karte b { display: block; font-size: 11px; font-weight: 800; line-height: 1.2; }
-.wh-hp-karte small { display: block; font-size: 8.5px; color: rgba(255,255,255,0.65); margin-top: 1px; }
-.wh-hp-ic { flex-shrink: 0; width: 26px; height: 26px; padding: 6px; border-radius: 8px; background: var(--gold); color: var(--navy); }
-.wh-hp-ic--soft { width: 22px; height: 22px; padding: 5px; border-radius: 7px; background: var(--gold-soft); color: var(--gold-dark); }
-.wh-hp-zeile {
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px;
-  background: #fff; border: 1px solid var(--line); font-size: 10px; font-weight: 700; color: var(--navy);
+.wh-tee-anhaenger::before {
+  content: ""; position: absolute; left: 8px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--navy-deep); box-shadow: inset 0 0 0 1.5px #e3d3a6;
 }
-.wh-hp-btn { margin-top: auto; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--navy); background: var(--gold); border-radius: 9999px; padding: 8px 0; }
+.wh-tee-anhaenger small { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #b07800; }
+/* Bildunterschrift: am Desktop nur für Screenreader (die Hinweise daneben zeigen dasselbe) */
+.wh-tee-text {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 
-/* schwebende Hinweise neben dem Phone (wie beim Jahresgespräch) */
+/* schwebende Hinweise neben der Tüte (wie beim Jahresgespräch) */
 .wh-float {
   position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px;
   padding: 10px 14px 10px 10px; border-radius: 14px; background: #fff; color: var(--navy);
@@ -103,17 +109,33 @@
 .wh-float-ic { flex-shrink: 0; width: 32px; height: 32px; padding: 8px; border-radius: 10px; background: var(--gold); color: var(--navy); }
 .wh-float-ic svg { display: block; width: 100%; height: 100%; }
 .wh-float-ic--navy { background: var(--navy); color: var(--gold); }
-.wh-float--top { top: -6px; right: -70px; }
-.wh-float--bottom { bottom: -4px; left: -110px; }
+.wh-float--top { top: 13%; left: -206px; }
+.wh-float--bottom { bottom: -1%; right: -112px; }
 
-@media (max-width: 1240px) { .wh-float--top { right: -24px; } }
+/* Platz rechts für den Anhänger, sobald der Seitenrand knapp wird */
+@media (max-width: 1300px) { .wh-hero-visual { margin-right: 124px; } }
+@media (max-width: 1240px) { .wh-float--bottom { right: -56px; } }
 @media (max-width: 1100px) {
-  .wh-hero-visual { margin-right: 0; }
-  .wh-float--top { right: 0; }
+  .wh-float--top { left: -160px; }
+  .wh-float--bottom { right: -24px; }
 }
 @media (max-width: 860px) {
   .wh-hero { padding-top: 92px; }
+  .wh-hero-visual { margin-right: 0; }
   .wh-float, .wh-funkeln--1, .wh-funkeln--2 { display: none; }
+  /* Tüte etwas nach links, damit der Anhänger rechts ins Bild passt */
+  .wh-tee { width: 188px; margin-bottom: 8px; left: -46px; }
+  /* Bodenschatten unter der Tüte, nicht unter der Bildunterschrift (Tüte: 188 × 420 px) */
+  .wh-tee::after { bottom: auto; top: 398px; }
+  .wh-tee-anhaenger { font-size: 12px; padding: 8px 12px 9px 24px; }
+  .wh-tee-anhaenger small { font-size: 9px; }
+  /* Handy: Bildunterschrift statt der schwebenden Hinweise */
+  .wh-tee-text {
+    position: relative; left: 46px; width: min(300px, 84vw); height: auto; margin: 34px 0 0 calc(50% - min(150px, 42vw));
+    overflow: visible; clip: auto; white-space: normal; display: block; padding: 10px 16px; border-radius: 14px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    font-family: var(--font-alt); font-size: 13px; line-height: 1.45; text-align: center; color: rgba(255,255,255,0.78);
+  }
 }
 
 /* ---------- Video ---------- */
@@ -243,6 +265,14 @@
 
 /* ---------- Ausblick ---------- */
 .wh-cta > div { position: relative; z-index: 1; }
+/* Hinweis: Tee für alle, die beim Netzwerktreffen nicht dabei waren */
+.wh-cta-tee {
+  display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 22px 0 0; padding: 14px 16px;
+  border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+  font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.82);
+}
+.wh-cta-tee-ic { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--bb-gold); color: var(--bb-navy); }
+.wh-cta-tee-ic svg { width: 19px; height: 19px; }
 .wh-funkeln--cta1 { top: 34px; right: 46%; width: 16px; height: 16px; }
 .wh-funkeln--cta2 { bottom: 34px; left: 40%; width: 11px; height: 11px; color: #FFE29A; }
 @media (max-width: 860px) { .wh-funkeln--cta1, .wh-funkeln--cta2 { display: none; } }
@@ -263,5 +293,8 @@
   @keyframes wh-funkeln { 0%, 100% { transform: scale(.55) rotate(0deg); opacity: .5; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
 
   .wh-kugel { animation: wh-pendeln 4.5s ease-in-out infinite alternate; }
+
+  .wh-tee-dreh { animation: wh-schweben 5.5s ease-in-out infinite alternate; }
+  @keyframes wh-schweben { from { transform: rotate(-3deg) translateY(0); } to { transform: rotate(-2deg) translateY(-10px); } }
   @keyframes wh-pendeln { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 }

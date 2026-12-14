@@ -1,6 +1,7 @@
 // Weihnachtsgruß an unsere Partner (/weihnachten).
-// Aufbau wie die anderen Seiten (Hero mit Phone-Mockup, bb.css-Bausteine), dazu
-// weihnachtliche Akzente in Navy und Gold: Lichterkette und Schnee im Hero,
+// Aufbau wie die anderen Seiten (Hero mit Bild rechts, bb.css-Bausteine). Im Hero unser
+// Weihnachtsgeschenk: Tee „Finnische Waldhütte“ (beim Netzwerktreffen verteilt, sonst beim
+// Jahresgespräch). Dazu weihnachtliche Akzente in Navy und Gold: Lichterkette und Schnee im Hero,
 // Christbaumkugel am Foto, Video als verpacktes Geschenk, solange es noch fehlt.
 // Gestaltung: public/assets/weihnachten.css. Video-Einstellungen: lib/weihnachten.js.
 import IC from "./icons";
@@ -93,11 +94,9 @@ function videoBereich(video) {
 }
 
 export function weihnachtenHtml({ video }) {
-  const videoInfo = video ? (video.dauer ? `Video · ${attr(video.dauer)}` : "Video ansehen") : "Video · bald online";
-
   return `
 
-  <!-- HERO (wie die anderen Seiten: Text links, Phone-Mockup rechts) + Lichterkette und Schnee -->
+  <!-- HERO (wie die anderen Seiten: Text links, Bild rechts): unser Tee als Weihnachtsgeschenk, dazu Lichterkette und Schnee -->
   <section class="hero wh-hero">
     ${lichterkette()}
     <span class="wh-schnee" aria-hidden="true"></span>
@@ -115,27 +114,16 @@ export function weihnachtenHtml({ video }) {
         </div>
       </div>
       <div class="hero-visual hero-visual--phone wh-hero-visual">
-        <a class="hero-phone" href="#video" aria-label="Zum Weihnachtsgruß ${JAHR}">
-          <span class="hp-notch"></span>
-          <div class="hp-screen wh-hp">
-            <span class="hp-badge">Weihnachtsgruß</span>
-            <div class="hp-title">Frohe Weihnachten!</div>
-            <div class="wh-hp-video">
-              <span class="wh-hp-band wh-hp-band--s"></span><span class="wh-hp-band wh-hp-band--w"></span>
-              <span class="wh-hp-play">${PLAY}</span>
-              <small>${videoInfo}</small>
-            </div>
-            <div class="wh-hp-karte">
-              <span class="wh-hp-ic">${IC.heart}</span>
-              <span><b>Danke für ${JAHR}!</b><small>Euer NEST-Team</small></span>
-            </div>
-            <div class="wh-hp-zeile"><span class="wh-hp-ic wh-hp-ic--soft">${IC.tree}</span><span>Frohe Festtage</span></div>
-            <div class="wh-hp-zeile"><span class="wh-hp-ic wh-hp-ic--soft">${IC.star}</span><span>Guter Start in ${NEU}</span></div>
-            <div class="wh-hp-btn">Gruß ansehen</div>
-          </div>
-        </a>
-        <div class="wh-float wh-float--top" aria-hidden="true"><span class="wh-float-ic">${IC.gift}</span><span><b>Danke für ${JAHR}</b><small>an über 70 Partner</small></span></div>
-        <div class="wh-float wh-float--bottom" aria-hidden="true"><span class="wh-float-ic wh-float-ic--navy">${IC.star}</span><span><b>Frohes Fest</b><small>und ein gutes Jahr ${NEU}</small></span></div>
+        <figure class="wh-tee">
+          <span class="wh-tee-dreh">
+            <img class="wh-tee-bild" src="/assets/img/weihnachten/tee-finnische-waldhuette.webp" width="430" height="960" fetchpriority="high" alt="Unser Weihnachtsgeschenk: Kräutertee „Finnische Waldhütte“ (Fichte und Blaubeere) in der Kraftpapiertüte mit NEST-BildungsBar-Etikett">
+            <svg class="wh-tee-faden" viewBox="0 0 430 960" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M402 26C409 50 399 76 387 91" fill="none" stroke="#FFE7A8" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+            <span class="wh-tee-anhaenger" aria-hidden="true"><small>Für euch</small>Frohe Weihnachten!</span>
+          </span>
+          <figcaption class="wh-tee-text">Unser Weihnachtsgeschenk an euch: Kräutertee „Finnische Waldhütte“ mit Fichte und Blaubeere</figcaption>
+        </figure>
+        <div class="wh-float wh-float--top" aria-hidden="true"><span class="wh-float-ic">${IC.gift}</span><span><b>Unser Geschenk an euch</b><small>Tee „Finnische Waldhütte“</small></span></div>
+        <div class="wh-float wh-float--bottom" aria-hidden="true"><span class="wh-float-ic wh-float-ic--navy">${IC.leaf}</span><span><b>Fichte &amp; Blaubeere</b><small>Kräutertee aus Wuppertal</small></span></div>
       </div>
     </div></div>
   </section>
@@ -212,6 +200,7 @@ export function weihnachtenHtml({ video }) {
         <div>
           <h2 class="bb-h2">Auf ein starkes Ausbildungs&shy;jahr <span class="bb-hl">${NEU}</span>!</h2>
           <p class="bb-lead">Lasst uns das neue Jahr gemeinsam planen: Im Jahresplanungsgespräch schauen wir, welche NEST Explore Termine und Workshops zu euch passen.</p>
+          <p class="wh-cta-tee"><span class="wh-cta-tee-ic">${IC.gift}</span><span>Ihr wart beim Netzwerktreffen nicht dabei? Dann bringen wir euch euren Tee „Finnische Waldhütte“ zum Jahresgespräch mit.</span></p>
           <div class="bb-actions"><a class="bb-btn bb-btn--gold" href="/jahresgespraech">Jahresgespräch ${NEU} buchen</a><a class="bb-btn bb-btn--light" href="/partner-portal">Zum Partner-Login</a></div>
         </div>
         <div class="bb-cta__side">

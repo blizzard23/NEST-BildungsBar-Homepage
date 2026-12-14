@@ -360,7 +360,9 @@ Jeder weitere `git push` deployt automatisch neu.
   Pfade stehen in `lib/erklaervideo.js`, die Steuerung in `components/ErklaervideoSteuerung.jsx`.
   Neues Video: Datei unter gleichem Namen ersetzen (MP4/H.264, „faststart"), Kapitelzeiten anpassen.
 - **Weihnachtsgruß (`/weihnachten`):** Texte in `content/weihnachten.js`, Gestaltung in
-  `public/assets/weihnachten.css`, Jahr und Video in `lib/weihnachten.js`. Solange kein Video da
+  `public/assets/weihnachten.css`, Jahr und Video in `lib/weihnachten.js`. Im Hero unser
+  Weihnachtsgeschenk, der Tee „Finnische Waldhütte“ (`public/assets/img/weihnachten/`, freigestellt
+  als WebP). Solange kein Video da
   ist, zeigt die Seite einen Platzhalter (verpacktes Geschenk „Bald online"). **Video einsetzen:**
   Datei als `public/assets/video/weihnachtsgruss-2026.mp4` ablegen (MP4/H.264, 16:9, „faststart"),
   optional ein Vorschaubild als `weihnachtsgruss-2026.jpg` daneben, committen und deployen. Die

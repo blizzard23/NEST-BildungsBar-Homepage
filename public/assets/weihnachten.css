@@ -1,0 +1,267 @@
+/* =========================================================
+   Weihnachtsgruß (/weihnachten)
+   Ergänzt styles.css (Hero, Phone-Mockup) und bb.css (Sektionen,
+   Karten). Weihnachtlich nur über Akzente in den Hausfarben
+   Navy und Gold: Lichterkette und Schnee im Hero, Funkelsterne,
+   Christbaumkugel am Foto, Video-Platzhalter als Geschenk.
+   Alle Bewegungen entfallen bei „Bewegung reduzieren“.
+   ========================================================= */
+
+/* ---------- Hero ---------- */
+.wh-hero { padding-top: 112px; }
+.wh-hero-visual { margin-right: 40px; }
+
+/* Lichterkette am oberen Rand */
+.wh-lichter { position: absolute; top: 0; left: 0; z-index: 1; width: 100%; height: 80px; pointer-events: none; }
+
+/* Schnee: zwei Ebenen aus Punkten, die als Kachel nach unten wandern */
+.wh-schnee {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+}
+/* Im Hero hinter dem Text nur ganz leicht, damit Flocken nicht wie Satzzeichen wirken */
+@media (min-width: 861px) {
+  .wh-hero .wh-schnee {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%), linear-gradient(to right, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.12) 14%, rgba(0,0,0,0.12) 50%, #000 64%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%), linear-gradient(to right, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.12) 14%, rgba(0,0,0,0.12) 50%, #000 64%);
+    mask-composite: intersect;
+  }
+}
+/* Handy: nur die großen, seltenen Flocken (feine Punkte wirken im Text wie Satzzeichen) */
+@media (max-width: 860px) { .wh-schnee::before { display: none; } }
+.wh-schnee::before, .wh-schnee::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; }
+.wh-schnee::before {
+  top: -320px;
+  background-image:
+    radial-gradient(circle at 24px 40px, rgba(255,255,255,0.75) 0 1.5px, transparent 2.2px),
+    radial-gradient(circle at 142px 112px, rgba(255,255,255,0.5) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 252px 22px, rgba(255,255,255,0.65) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 84px 204px, rgba(255,255,255,0.45) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 206px 262px, rgba(255,255,255,0.7) 0 1.4px, transparent 2.1px),
+    radial-gradient(circle at 300px 168px, rgba(255,255,255,0.4) 0 1px, transparent 1.6px);
+  background-size: 320px 320px;
+}
+.wh-schnee::after {
+  top: -480px; opacity: .55;
+  background-image:
+    radial-gradient(circle at 60px 90px, rgba(255,255,255,0.9) 0 2.2px, transparent 3.2px),
+    radial-gradient(circle at 330px 300px, rgba(255,255,255,0.8) 0 2px, transparent 3px),
+    radial-gradient(circle at 210px 420px, rgba(255,255,255,0.85) 0 2.4px, transparent 3.4px),
+    radial-gradient(circle at 420px 150px, rgba(255,255,255,0.75) 0 1.8px, transparent 2.8px);
+  background-size: 480px 480px;
+}
+.wh-schnee--leise { opacity: .55; }
+
+/* Funkelsterne */
+.wh-funkeln { position: absolute; z-index: 1; display: block; width: 18px; height: 18px; color: var(--gold); pointer-events: none; }
+.wh-funkeln svg { display: block; width: 100%; height: 100%; }
+.wh-funkeln--1 { top: 24%; left: 47%; }
+.wh-funkeln--2 { top: 68%; left: 53%; width: 11px; height: 11px; color: #FFE29A; }
+.wh-funkeln--3 { top: 20%; right: 5%; width: 13px; height: 13px; }
+
+/* Phone-Screen: Weihnachtsgruß */
+.wh-hp { gap: 9px; }
+.wh-hp svg { display: block; width: 100%; height: 100%; }
+.wh-hp-video {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden;
+  background-color: var(--navy);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='%23EFA500' fill-opacity='.35'%3E%3Cpath d='M10 5c.2 2.4 1.6 3.8 4 4-2.4.2-3.8 1.6-4 4-.2-2.4-1.6-3.8-4-4 2.4-.2 3.8-1.6 4-4z'/%3E%3Ccircle cx='30' cy='29' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 40px 40px;
+}
+.wh-hp-band { position: absolute; background: linear-gradient(90deg, #B97F00, #EFA500 30%, #FFD36B 50%, #EFA500 70%, #B97F00); }
+.wh-hp-band--s { top: 0; bottom: 0; left: 50%; width: 9px; transform: translateX(-50%); }
+.wh-hp-band--w { left: 0; right: 0; top: 50%; height: 9px; transform: translateY(-50%); background: linear-gradient(180deg, #B97F00, #EFA500 30%, #FFD36B 50%, #EFA500 70%, #B97F00); }
+.wh-hp-play {
+  position: relative; z-index: 1; width: 34px; height: 34px; padding: 10px 9px 10px 11px; border-radius: 50%;
+  background: #fff; color: var(--navy); box-shadow: 0 0 0 5px rgba(255,255,255,0.22);
+}
+.wh-hp-video small {
+  position: absolute; z-index: 1; left: 7px; bottom: 6px; padding: 2px 7px; border-radius: 9999px;
+  background: rgba(12,24,41,0.78); color: #fff; font-size: 8px; font-weight: 700;
+}
+.wh-hp-karte { display: flex; align-items: center; gap: 9px; background: var(--navy); border-radius: 12px; padding: 9px 10px; color: #fff; }
+.wh-hp-karte b { display: block; font-size: 11px; font-weight: 800; line-height: 1.2; }
+.wh-hp-karte small { display: block; font-size: 8.5px; color: rgba(255,255,255,0.65); margin-top: 1px; }
+.wh-hp-ic { flex-shrink: 0; width: 26px; height: 26px; padding: 6px; border-radius: 8px; background: var(--gold); color: var(--navy); }
+.wh-hp-ic--soft { width: 22px; height: 22px; padding: 5px; border-radius: 7px; background: var(--gold-soft); color: var(--gold-dark); }
+.wh-hp-zeile {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px;
+  background: #fff; border: 1px solid var(--line); font-size: 10px; font-weight: 700; color: var(--navy);
+}
+.wh-hp-btn { margin-top: auto; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--navy); background: var(--gold); border-radius: 9999px; padding: 8px 0; }
+
+/* schwebende Hinweise neben dem Phone (wie beim Jahresgespräch) */
+.wh-float {
+  position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px 10px 10px; border-radius: 14px; background: #fff; color: var(--navy);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.35); white-space: nowrap; pointer-events: none;
+}
+.wh-float b { display: block; font-family: var(--font-alt); font-size: 13px; font-weight: 800; line-height: 1.2; }
+.wh-float small { display: block; font-size: 11.5px; color: var(--text-mute); line-height: 1.3; }
+.wh-float-ic { flex-shrink: 0; width: 32px; height: 32px; padding: 8px; border-radius: 10px; background: var(--gold); color: var(--navy); }
+.wh-float-ic svg { display: block; width: 100%; height: 100%; }
+.wh-float-ic--navy { background: var(--navy); color: var(--gold); }
+.wh-float--top { top: -6px; right: -70px; }
+.wh-float--bottom { bottom: -4px; left: -110px; }
+
+@media (max-width: 1240px) { .wh-float--top { right: -24px; } }
+@media (max-width: 1100px) {
+  .wh-hero-visual { margin-right: 0; }
+  .wh-float--top { right: 0; }
+}
+@media (max-width: 860px) {
+  .wh-hero { padding-top: 92px; }
+  .wh-float, .wh-funkeln--1, .wh-funkeln--2 { display: none; }
+}
+
+/* ---------- Video ---------- */
+.bb-kicker.wh-kicker { display: inline-flex; align-items: center; gap: 8px; }
+.wh-kicker svg { width: 17px; height: 17px; }
+.wh-video { max-width: 980px; margin: 0 auto; }
+.wh-player {
+  position: relative; container-type: inline-size; overflow: hidden; aspect-ratio: 16 / 9;
+  border-radius: 24px; background: var(--bb-navy); box-shadow: 0 40px 80px -44px rgba(15,33,69,0.6);
+}
+
+/* Mit Video: Player wie beim Erklärvideo, ohne Kapitel, Play-Button mittig */
+.wh-ev { grid-template-columns: minmax(0, 1fr); }
+.wh-ev .ev-player { border-radius: 24px; }
+.wh-ev .ev-start { left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(12px, 2cqi, 17px); }
+.wh-ev .ev-start:hover { transform: translate(-50%, calc(-50% - 2px)); }
+
+/* Platzhalter: verpacktes Geschenk mit Anhänger */
+.wh-paket {
+  --wh-kreuz: 44%;
+  background-color: var(--bb-navy);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='%23EFA500' fill-opacity='.2'%3E%3Cpath d='M18 10c.4 4.3 2.7 6.6 7 7-4.3.4-6.6 2.7-7 7-.4-4.3-2.7-6.6-7-7 4.3-.4 6.6-2.7 7-7z'/%3E%3Ccircle cx='54' cy='52' r='1.8'/%3E%3Ccircle cx='52' cy='16' r='1'/%3E%3Ccircle cx='16' cy='54' r='1'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 30% 18%, rgba(255,255,255,0.09), transparent 60%);
+  background-size: 72px 72px, auto;
+}
+.wh-paket::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 0 90px rgba(0,0,0,0.35); }
+.wh-band { position: absolute; z-index: 1; }
+.wh-band--senkrecht {
+  top: 0; bottom: 0; left: 50%; width: 6.5cqi; transform: translateX(-50%);
+  background: linear-gradient(90deg, #B97F00, #EFA500 28%, #FFD36B 50%, #EFA500 72%, #B97F00);
+}
+.wh-band--waagrecht {
+  left: 0; right: 0; top: var(--wh-kreuz); height: 6.5cqi; transform: translateY(-50%);
+  background: linear-gradient(180deg, #B97F00, #EFA500 28%, #FFD36B 50%, #EFA500 72%, #B97F00);
+}
+/* Ankerpunkt = Knoten der Schleife auf dem Bänderkreuz */
+.wh-paket-mitte { position: absolute; left: 50%; top: var(--wh-kreuz); width: 0; height: 0; }
+.wh-schleife {
+  position: absolute; z-index: 3; left: -12cqi; top: -9.15cqi; width: 24cqi; height: 16.8cqi;
+  filter: drop-shadow(0 1.2cqi 1.6cqi rgba(0,0,0,0.35));
+}
+.wh-anhaenger {
+  position: absolute; z-index: 2; left: 3cqi; top: 6.5cqi; width: 35cqi;
+  display: flex; flex-direction: column; gap: .35cqi;
+  padding: 2.2cqi 2.6cqi 2.4cqi 4.6cqi; border-radius: 1.4cqi; background: #FFFBF0; color: var(--bb-navy);
+  transform: rotate(4deg); transform-origin: 0 0;
+  box-shadow: 0 1.6cqi 3.2cqi rgba(0,0,0,0.35);
+}
+/* Loch im Anhänger und Faden zum Knoten */
+.wh-anhaenger::before {
+  content: ""; position: absolute; left: 1.6cqi; top: 1.7cqi; width: 1.3cqi; height: 1.3cqi; border-radius: 50%;
+  background: var(--bb-navy); box-shadow: inset 0 0 0 .25cqi #e9dcb8;
+}
+.wh-anhaenger::after {
+  content: ""; position: absolute; left: 2.25cqi; top: 2.35cqi; width: 2px; height: 10.3cqi; border-radius: 2px;
+  background: #FFFBF0; transform-origin: 50% 0; transform: rotate(146deg); opacity: .9;
+}
+.wh-anhaenger-kicker { font-size: clamp(9px, 1.3cqi, 13px); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #b07800; }
+.wh-anhaenger b { font-size: clamp(13px, 2.5cqi, 25px); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+.wh-anhaenger > span:last-child { font-size: clamp(11px, 1.8cqi, 17px); line-height: 1.35; color: #4a536a; }
+
+/* Schmaler Player (Handy): Geschenk etwas höher, Anhänger breiter */
+@container (max-width: 560px) {
+  .wh-paket-mitte { top: 36%; }
+  .wh-band--waagrecht { top: 36%; }
+  .wh-schleife { left: -15cqi; top: -11.45cqi; width: 30cqi; height: 21cqi; }
+  .wh-anhaenger { left: -24cqi; top: 9cqi; width: 54cqi; padding: 3cqi 3.4cqi 3.2cqi 7cqi; border-radius: 2.4cqi; }
+  .wh-anhaenger::before { left: 2.6cqi; top: 2.8cqi; width: 2.2cqi; height: 2.2cqi; }
+  .wh-anhaenger::after { display: none; }
+}
+@media (max-width: 600px) {
+  .wh-paket { aspect-ratio: 4 / 3; }
+  .wh-player { border-radius: 18px; }
+  .wh-ev .ev-player { border-radius: 18px; }
+}
+
+/* ---------- Gruß ---------- */
+.wh-brief .bb-h2 { margin-top: 2px; }
+.wh-brief-text { margin-top: 26px; }
+.wh-unterschrift {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px;
+  margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--bb-line-2);
+}
+.wh-avatare { display: flex; padding-left: 10px; }
+.wh-avatare img {
+  width: 48px; height: 48px; margin-left: -10px; border-radius: 50%; border: 3px solid #f4f6fa;
+  object-fit: cover; object-position: top center; background: #e5e8ef;
+}
+.wh-unterschrift-text span { display: block; font-size: 14.5px; color: var(--bb-muted); }
+.wh-unterschrift-text b { display: block; font-size: 17px; font-weight: 600; color: var(--bb-ink); }
+
+/* Foto mit Christbaumkugel */
+.wh-foto { position: relative; max-width: 560px; width: 100%; justify-self: center; }
+.wh-kugel {
+  position: absolute; z-index: 2; top: 0; right: 9%; width: 124px; padding-top: 40px;
+  transform-origin: 50% 0;
+}
+.wh-kugel::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 34px; margin-left: -1px; background: #FFD36B; }
+.wh-kugel::after {
+  content: ""; position: absolute; left: 50%; top: 30px; width: 26px; height: 14px; margin-left: -13px; border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(90deg, #8a6a1f, #e4c77a 45%, #8a6a1f);
+}
+.wh-kugel-text {
+  display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; padding: 12px;
+  background: radial-gradient(circle at 32% 28%, #FFF1C2 0, #FFC94A 18%, #EFA500 48%, #A86F00 100%);
+  box-shadow: 0 18px 36px -10px rgba(15,33,69,0.55), inset -8px -10px 18px rgba(120,80,0,0.35);
+  font-size: 15px; font-weight: 700; line-height: 1.15; text-align: center; color: var(--bb-navy);
+  position: relative;
+}
+/* Glanzpunkt */
+.wh-kugel-text::before {
+  content: ""; position: absolute; left: 20%; top: 14%; width: 26%; height: 17%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,255,255,0.75), rgba(255,255,255,0));
+  transform: rotate(-35deg);
+}
+@media (max-width: 760px) {
+  .wh-kugel { width: 92px; right: 6%; padding-top: 32px; }
+  .wh-kugel::before { height: 27px; }
+  .wh-kugel::after { top: 23px; }
+  .wh-kugel-text { width: 92px; height: 92px; padding: 8px; font-size: 11.5px; }
+}
+
+/* ---------- Danke (dunkel, mit Schnee) ---------- */
+.wh-danke-sec { position: relative; overflow: hidden; }
+.wh-danke-sec .container { position: relative; z-index: 2; }
+
+/* ---------- Ausblick ---------- */
+.wh-cta > div { position: relative; z-index: 1; }
+.wh-funkeln--cta1 { top: 34px; right: 46%; width: 16px; height: 16px; }
+.wh-funkeln--cta2 { bottom: 34px; left: 40%; width: 11px; height: 11px; color: #FFE29A; }
+@media (max-width: 860px) { .wh-funkeln--cta1, .wh-funkeln--cta2 { display: none; } }
+
+/* ---------- Bewegung (nur wenn erwünscht) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .wh-schnee::before { animation: wh-schnee-a 26s linear infinite; }
+  .wh-schnee::after { animation: wh-schnee-b 38s linear infinite; }
+  @keyframes wh-schnee-a { to { transform: translate3d(0, 320px, 0); } }
+  @keyframes wh-schnee-b { to { transform: translate3d(0, 480px, 0); } }
+
+  .wh-birne { animation: wh-birne 3.2s ease-in-out infinite; }
+  @keyframes wh-birne { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+  .wh-funkeln { animation: wh-funkeln 2.8s ease-in-out infinite; }
+  .wh-funkeln--2, .wh-funkeln--cta2 { animation-delay: -1.1s; }
+  .wh-funkeln--3 { animation-delay: -1.9s; }
+  @keyframes wh-funkeln { 0%, 100% { transform: scale(.55) rotate(0deg); opacity: .5; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+
+  .wh-kugel { animation: wh-pendeln 4.5s ease-in-out infinite alternate; }
+  @keyframes wh-pendeln { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+}

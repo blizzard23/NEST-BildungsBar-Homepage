@@ -12,7 +12,8 @@ Veranstaltungskalender. Deploy-fertig für **Vercel**.
 `/` Start · `/ueber-uns` · `/deine-zukunft` (Berufe-Browser mit Filter, Merkliste,
 Live-Stellen) · `/beruf?b=<slug>` (Detailseiten für ~150 Berufe) · `/fuer-schulen` ·
 `/kooperation` · `/referenzen` · `/kontakt` · `/terminbuchung` (Schüler-Buchung) · `/blog` ·
-`/jahresgespraech` (Wunschtermin für Partner prüfen und buchen, Abgleich mit dem Microsoft-Kalender)
+`/jahresgespraech` (Wunschtermin für Partner prüfen und buchen, Abgleich mit dem Microsoft-Kalender) ·
+`/weihnachten` (Weihnachtsgruß an die Partner mit Video, nicht im Menü verlinkt)
 
 **Dynamisch (Supabase):**
 - `/partner-portal` – Login für Partnerunternehmen, eigene **Stellen** anlegen/löschen,
@@ -358,6 +359,16 @@ Jeder weitere `git push` deployt automatisch neu.
   Abschnitt „Erklärvideo" (Button in der Begrüßung). Kapitel (Startsekunde + Titel) und
   Pfade stehen in `lib/erklaervideo.js`, die Steuerung in `components/ErklaervideoSteuerung.jsx`.
   Neues Video: Datei unter gleichem Namen ersetzen (MP4/H.264, „faststart"), Kapitelzeiten anpassen.
+- **Weihnachtsgruß (`/weihnachten`):** Texte in `content/weihnachten.js`, Gestaltung in
+  `public/assets/weihnachten.css`, Jahr und Video in `lib/weihnachten.js`. Solange kein Video da
+  ist, zeigt die Seite einen Platzhalter (verpacktes Geschenk „Bald online"). **Video einsetzen:**
+  Datei als `public/assets/video/weihnachtsgruss-2026.mp4` ablegen (MP4/H.264, 16:9, „faststart"),
+  optional ein Vorschaubild als `weihnachtsgruss-2026.jpg` daneben, committen und deployen. Die
+  Seite erkennt die Dateien beim Build und zeigt dann den Player. Länge für den Play-Button
+  optional in `lib/weihnachten.js` (`dauer`). Dateien über ca. 90 MB nicht ins Repo legen
+  (GitHub-Grenze 100 MB, im Browser-Upload 25 MB), sondern z. B. in Supabase Storage hochladen
+  und die öffentliche Adresse dort bei `src` eintragen. Fürs nächste Jahr: `jahr`/`neuesJahr` und
+  die Dateinamen in `lib/weihnachten.js` hochzählen.
 - **Berufe / Texte / Bilder:** in `public/assets/` (`berufe-data` & Co. stecken im
   Bundle `nest-app.js`; Bilder unter `public/assets/img/berufe/`).
 

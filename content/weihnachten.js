@@ -109,7 +109,7 @@ export function weihnachtenHtml({ video }) {
         <h1>Frohe Weihnachten<br /><em>und danke für ${JAHR}!</em></h1>
         <p class="lead">Ein Jahr voller Begegnungen in Schulen, Betrieben und unseren BildungsBars liegt hinter uns. Danke, dass ihr als Partner dabei wart! Wir haben euch einen kleinen Gruß mitgebracht.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#video">Weihnachtsgruß ansehen →</a>
+          <a class="btn btn-primary" href="#video" data-ev-sprung="video">Weihnachtsgruß ansehen →</a>
           <a class="btn btn-ghost" href="#ausblick">Gemeinsam ins Jahr ${NEU}</a>
         </div>
       </div>

@@ -362,15 +362,17 @@ Jeder weitere `git push` deployt automatisch neu.
 - **Weihnachtsgruß (`/weihnachten`):** Texte in `content/weihnachten.js`, Gestaltung in
   `public/assets/weihnachten.css`, Jahr und Video in `lib/weihnachten.js`. Im Hero unser
   Weihnachtsgeschenk, der Tee „Finnische Waldhütte“ (`public/assets/img/weihnachten/`, freigestellt
-  als WebP). Solange kein Video da
-  ist, zeigt die Seite einen Platzhalter (verpacktes Geschenk „Bald online"). **Video einsetzen:**
-  Datei als `public/assets/video/weihnachtsgruss-2026.mp4` ablegen (MP4/H.264, 16:9, „faststart"),
-  optional ein Vorschaubild als `weihnachtsgruss-2026.jpg` daneben, committen und deployen. Die
-  Seite erkennt die Dateien beim Build und zeigt dann den Player. Länge für den Play-Button
-  optional in `lib/weihnachten.js` (`dauer`). Dateien über ca. 90 MB nicht ins Repo legen
-  (GitHub-Grenze 100 MB, im Browser-Upload 25 MB), sondern z. B. in Supabase Storage hochladen
-  und die öffentliche Adresse dort bei `src` eintragen. Fürs nächste Jahr: `jahr`/`neuesJahr` und
-  die Dateinamen in `lib/weihnachten.js` hochzählen.
+  als WebP). Das Video liegt als `public/assets/video/weihnachtsgruss-2026.mp4` im Repo, das
+  Vorschaubild als `weihnachtsgruss-2026.jpg` daneben. Die Seite erkennt die Dateien beim Build;
+  fehlen sie, zeigt sie einen Platzhalter (verpacktes Geschenk „Bald online"). Länge für den
+  Play-Button in `lib/weihnachten.js` (`dauer`). Der Button „Weihnachtsgruß ansehen“ im Hero
+  springt zum Video und startet es (Steuerung wie beim Erklärvideo).
+  **Video ersetzen:** Original fürs Web neu rechnen (1080p, Datei bleibt so deutlich unter
+  GitHubs Grenze von 100 MB, im Browser-Upload von GitHub sogar nur 25 MB):
+  `ffmpeg -i original.mp4 -c:v libx264 -preset slow -crf 21 -profile:v high -level 4.1 -pix_fmt yuv420p -maxrate 6M -bufsize 12M -c:a aac -b:a 160k -movflags +faststart weihnachtsgruss-2026.mp4`.
+  Vorschaubild: `ffmpeg -ss 6 -i original.mp4 -frames:v 1 -q:v 4 weihnachtsgruss-2026.jpg`.
+  Alternativ eine öffentliche Adresse (z. B. Supabase Storage) bei `src` eintragen.
+  Fürs nächste Jahr: `jahr`/`neuesJahr` und die Dateinamen in `lib/weihnachten.js` hochzählen.
 - **Berufe / Texte / Bilder:** in `public/assets/` (`berufe-data` & Co. stecken im
   Bundle `nest-app.js`; Bilder unter `public/assets/img/berufe/`).
 

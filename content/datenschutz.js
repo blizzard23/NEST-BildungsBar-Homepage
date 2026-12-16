@@ -156,21 +156,27 @@ const html = `
           <strong>Zweck:</strong> Beantwortung Ihrer Anfrage und Kontaktaufnahme
         </p>
         <p>Ihre Daten werden ausschließlich für die Bearbeitung Ihrer Anmeldung verwendet. Eine Weitergabe an Dritte erfolgt nicht.</p>
+        <p id="warteliste"><strong>Warteliste für Beratungstermine:</strong> Wenn Sie sich auf unserer Terminseite auf die Warteliste setzen, speichern wir Ihren Namen, Ihre E-Mail-Adresse, Ihre Telefonnummer (optional), die gewählten Standorte und Ihre weiteren Angaben aus dem Formular. Wir nutzen diese Daten ausschließlich, um Sie zu benachrichtigen, sobald an einem dieser Standorte ein Platz frei wird, und um den Termin auf Ihren Klick hin für Sie zu buchen. Ein Eintrag gilt 60 Tage. Sie können sich jederzeit über den Link in unseren E-Mails austragen; nach einer Buchung endet der Eintrag automatisch. Beendete Einträge löschen wir nach spätestens sechs Monaten.</p>
+        <p>
+          <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 Buchst. a DSGVO (Einwilligung)<br>
+          <strong>Zweck:</strong> Benachrichtigung über frei gewordene Beratungstermine
+        </p>
       </div>
     </div>
 
     <div class="dse-section" id="whatsapp">
-      <h2 class="section-heading"><span class="num">4</span> Terminerinnerung per WhatsApp</h2>
+      <h2 class="section-heading"><span class="num">4</span> Terminerinnerung und Warteliste per WhatsApp</h2>
       <div class="card">
-        <p>Bei der Buchung eines Beratungstermins können Sie freiwillig ankreuzen, dass wir Sie am Tag vor Ihrem Termin zusätzlich per WhatsApp erinnern. Nur wenn Sie das ausdrücklich auswählen, verarbeiten wir dafür:</p>
+        <p>Bei der Buchung eines Beratungstermins können Sie freiwillig ankreuzen, dass wir Sie einige Tage vor Ihrem Termin zusätzlich per WhatsApp erinnern. Nur wenn Sie das ausdrücklich auswählen, verarbeiten wir dafür:</p>
         <ul>
           <li>Ihre Telefonnummer</li>
           <li>Datum, Uhrzeit und Standort Ihres Termins</li>
         </ul>
+        <p>Dasselbe gilt, wenn Sie sich auf die Warteliste setzen und zusätzlich eine Benachrichtigung per WhatsApp auswählen: Dann übermitteln wir Ihre Telefonnummer sowie Datum, Uhrzeit und Standort eines frei gewordenen Termins.</p>
         <p>Die Nachricht wird über die WhatsApp Business Platform (Cloud API) der Meta Platforms Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Irland, zugestellt. Meta verarbeitet die Daten dabei in unserem Auftrag (Art. 28 DSGVO). Eine Übermittlung in die USA kann nicht ausgeschlossen werden; sie erfolgt auf Grundlage des EU-US Data Privacy Framework bzw. der EU-Standardvertragsklauseln. Weitere Informationen: <a href="https://www.whatsapp.com/legal/privacy-policy-eea" target="_blank" rel="noopener">whatsapp.com/legal/privacy-policy-eea</a>.</p>
         <p>
           <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 Buchst. a DSGVO (Einwilligung)<br>
-          <strong>Zweck:</strong> Erinnerung an Ihren gebuchten Termin
+          <strong>Zweck:</strong> Erinnerung an Ihren gebuchten Termin bzw. Hinweis auf einen frei gewordenen Termin
         </p>
         <p>Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, z.&nbsp;B. per E-Mail an <a href="mailto:info@nest-bildungsbar.de">info@nest-bildungsbar.de</a>. Die Erinnerung per E-Mail bleibt davon unberührt. Ohne Ihre Auswahl erhalten Sie keine WhatsApp-Nachrichten von uns.</p>
       </div>

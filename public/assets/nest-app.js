@@ -2234,7 +2234,8 @@ if (!window.STELLEN || !window.STELLEN.length) {
                 '<span class="tb-ausweich__go" aria-hidden="true">→</span>' +
               '</button>';
     });
-    html += '</div><p class="tb-ausweich__note">Lieber ' + ort + '? Dann wähl unten einfach einen späteren Tag.</p>';
+    html += '</div><p class="tb-ausweich__note">Lieber ' + ort + '? Dann wähl unten einfach einen späteren Tag oder ' +
+      '<a href="#anfrage" class="tb-wl-link" data-ort="' + ort + '">setz dich auf die Warteliste</a>.</p>';
     ausweichBody.innerHTML = html;
     ausweichBox.hidden = false;
 
@@ -2297,6 +2298,7 @@ if (!window.STELLEN || !window.STELLEN.length) {
       app.querySelectorAll(".tb-ort").forEach(function (x) { x.classList.remove("active"); });
       btn.classList.add("active");
       state.ort = btn.getAttribute("data-ort");
+      wlOrtVormerken(state.ort);
       state.adr = btn.getAttribute("data-adr") || "";
       state.datum = null; state.datumText = "";
       TERMINE = naechsteTermine(ANZAHL);
@@ -2509,7 +2511,7 @@ if (!window.STELLEN || !window.STELLEN.length) {
 
         var statusP = box ? box.querySelector("p") : null;
         if (res.ok) {
-          if (statusP) statusP.textContent = "Dein Termin ist gebucht ✅ – du bekommst gleich eine Bestätigung per E-Mail. Am Tag vorher erinnern wir dich nochmal" + (willWhatsApp() ? " per E-Mail und WhatsApp." : ".");
+          if (statusP) statusP.textContent = "Dein Termin ist gebucht ✅ – du bekommst gleich eine Bestätigung per E-Mail. Ein paar Tage vorher erinnern wir dich nochmal" + (willWhatsApp() ? " per E-Mail und WhatsApp." : ".");
           if (sendBtn) sendBtn.style.display = "none";
           if (state.datum) { belegung[state.datum] = (belegung[state.datum] || 0) + 1; renderDates(); }
         } else {
@@ -2522,6 +2524,88 @@ if (!window.STELLEN || !window.STELLEN.length) {
 
   /* ---------- Sonderanfrage-Formular ---------- */
   var anfrage = document.getElementById("anfrage-form");
+
+  /* ---------- Angaben aus dem Anfrageformular (Anfrage + Warteliste) ---------- */
+  function anfrageWert(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+  function anfrageDetails() {
+    if (!anfrage) return [];
+    var ziel = anfrage.querySelector('input[name="an-ziel"]:checked');
+    var hilfe = [].map.call(anfrage.querySelectorAll('input[name="an-support"]:checked'), function (x) { return x.value; });
+    return [
+      "Woher: " + (anfrageWert("an-herkunft") || "—"),
+      "Ziel: " + (ziel ? ziel.value : "—"),
+      "Unterstützung: " + (hilfe.length ? hilfe.join(", ") : "—"),
+      "Schulabschluss: " + (anfrageWert("an-abschluss") || "—"),
+      "Aufmerksam geworden über: " + (anfrageWert("an-quelle") || "—")
+    ];
+  }
+
+  /* ---------- Warteliste (POST /api/warteliste, lib/warteliste.js) ---------- */
+  var wlBtn = document.getElementById("an-wl-btn");
+  var wlBox = document.getElementById("an-warteliste");
+  var wlStatus = document.getElementById("an-wl-status");
+  function wlMeldung(text, art) {
+    if (!wlStatus) return;
+    wlStatus.textContent = text || "";
+    wlStatus.className = "tb-wl__status" + (art ? " is-" + art : "");
+    wlStatus.hidden = !text;
+  }
+  function wlOrte() {
+    return anfrage ? [].map.call(anfrage.querySelectorAll('input[name="an-wl-ort"]:checked'), function (x) { return x.value; }) : [];
+  }
+  // Standort aus der Terminwahl übernehmen, solange noch keiner angehakt ist
+  function wlOrtVormerken(ort, immer) {
+    if (!anfrage || !ort) return;
+    var cb = anfrage.querySelector('input[name="an-wl-ort"][value="' + ort + '"]');
+    if (cb && (immer || !wlOrte().length)) cb.checked = true;
+  }
+  document.querySelectorAll(".tb-wl-link").forEach(function (a) { a.addEventListener("click", function () { wlOrtVormerken(a.getAttribute("data-ort") || state.ort, true); }); });
+  // Auch Links im später eingefügten Ausweich-Hinweis
+  if (ausweichBody) ausweichBody.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".tb-wl-link");
+    if (a) wlOrtVormerken(a.getAttribute("data-ort"), true);
+  });
+  if (anfrage && wlBtn) {
+    wlBtn.addEventListener("click", function () {
+      var name = anfrageWert("an-name"), email = anfrageWert("an-email"), tel = anfrageWert("an-phone");
+      var orte = wlOrte();
+      var wa = document.getElementById("an-wl-whatsapp");
+      var mitWa = !!(wa && wa.checked);
+      var ds = document.getElementById("an-privacy");
+      var fehlt = !name ? "Bitte gib deinen Namen an."
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Bitte gib eine gültige E-Mail-Adresse an."
+        : !orte.length ? "Bitte wähl mindestens einen Standort für die Warteliste aus."
+        : (mitWa && tel.replace(/\D/g, "").length < 10) ? "Für die Benachrichtigung per WhatsApp brauchen wir deine Telefonnummer."
+        : (ds && !ds.checked) ? "Bitte bestätige noch, dass wir deine Angaben verarbeiten dürfen (Datenschutz)." : "";
+      if (wlBox) wlBox.classList.toggle("is-pruefen", !orte.length);
+      if (fehlt) { wlMeldung(fehlt, "fehler"); return; }
+
+      var beschriftung = wlBtn.textContent;
+      wlBtn.disabled = true; wlBtn.textContent = "Wird eingetragen …"; wlMeldung("");
+      var msg = anfrageWert("an-msg");
+      fetch("/api/warteliste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          standorte: orte, name: name, email: email, telefon: tel, whatsapp: mitWa,
+          nachricht: (msg ? ["Nachricht: " + msg] : []).concat(anfrageDetails()).join("\n"),
+          hp: anfrageWert("an-website"),
+          t: Date.now() - (window.NEST_T0 || Date.now())
+        })
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) { wlMeldung(res.d.error || "Das Eintragen hat nicht geklappt. Bitte probier es gleich noch einmal.", "fehler"); return; }
+          wlMeldung("Du stehst auf der Warteliste für " + aufzaehlung(res.d.standorte || orte) + ". Sobald dort ein Platz frei wird, " +
+            "bekommst du eine E-Mail" + (res.d.whatsapp ? " und eine WhatsApp" : "") + " mit Buchungs-Button. " +
+            (res.d.aktualisiert ? "Deinen bisherigen Eintrag haben wir ergänzt." : "Eine Bestätigung ist per E-Mail unterwegs."), "ok");
+          anfrage.reset();
+        })
+        .catch(function () { wlMeldung("Keine Verbindung zum Server. Bitte probier es gleich noch einmal.", "fehler"); })
+        .then(function () { wlBtn.disabled = false; wlBtn.textContent = beschriftung; });
+    });
+  }
+
   if (anfrage) {
     anfrage.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -2533,9 +2617,8 @@ if (!window.STELLEN || !window.STELLEN.length) {
           g("an-msg") || "(keine Nachricht)", "",
           "Name: " + g("an-name"),
           "E-Mail: " + g("an-email"),
-          "Telefon: " + (g("an-phone") || "—"),
-          "Wunschstandort: " + (g("an-ort") || "—")
-        ].join("\n"),
+          "Telefon: " + (g("an-phone") || "—")
+        ].concat(anfrageDetails()).join("\n"),
         replyTo: g("an-email"),
         hp: g("an-website"),
         t: Date.now() - (window.NEST_T0 || Date.now())
@@ -2555,6 +2638,19 @@ if (!window.STELLEN || !window.STELLEN.length) {
       });
     });
   }
+
+  /* ---------- Standort (und Tag) aus der Adresse übernehmen ----------
+     /terminbuchung?standort=Wuppertal[&datum=2026-12-19] – z. B. „Anderen
+     Termin wählen“ auf der Warteliste-Seite */
+  try {
+    var qs = new URLSearchParams(window.location.search);
+    var qOrt = qs.get("standort"), qDatum = qs.get("datum"), qBtn = null;
+    app.querySelectorAll(".tb-ort").forEach(function (b) { if (b.getAttribute("data-ort") === qOrt) qBtn = b; });
+    if (qBtn) {
+      if (qDatum && /^\d{4}-\d{2}-\d{2}$/.test(qDatum)) vorgemerkt = { ort: qOrt, key: qDatum };
+      qBtn.click();
+    }
+  } catch (e) { /* alte Browser: dann eben ohne Vorauswahl */ }
 
   update();
 })();

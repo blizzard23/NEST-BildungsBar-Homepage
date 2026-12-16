@@ -126,13 +126,16 @@ git push -u origin main
 4. **Deploy** klicken. Fertig – Vercel gibt dir eine `…vercel.app`-URL.
    Eigene Domain unter **Settings → Domains** verbinden.
 
-### Erinnerungen am Vortag (Cron)
+### Erinnerungen drei Tage vorher (Cron)
 
 `vercel.json` enthält einen **täglichen Cron** (`/api/cron/erinnerungen`, 16:00 UTC).
-Er sucht alle Buchungen für **morgen** und schickt eine freundliche Erinnerung per
+Er sucht alle Buchungen der **nächsten drei Tage** (`ERINNERUNG_TAGE_VORHER` in
+`lib/terminMail.js`), die noch nicht erinnert wurden, und schickt eine freundliche Erinnerung per
 **E-Mail** (Resend bzw. SMTP) und – wenn die Person das bei der Buchung angehakt hat – zusätzlich
 per **WhatsApp**. Damit nichts doppelt verschickt wird, wird je Buchung `erinnert_am` gesetzt.
-Abgesagte Termine (`abgesagt_am`) werden nicht erinnert.
+Abgesagte Termine (`abgesagt_am`) werden nicht erinnert. Normal kommt die Erinnerung also genau
+drei Tage vorher; wer kurzfristiger bucht, wird am Tag nach der Buchung erinnert (nicht am
+Buchungstag selbst, da kam gerade die Bestätigung), wer erst für morgen bucht, gar nicht.
 Bestätigung und Erinnerung an Gäste baut `lib/terminMail.js`: Text + HTML mit Adresse des
 Standorts, Kontakt und Impressum, Antworten gehen per Reply-To an `MAIL_TO`; die Bestätigung
 hat zusätzlich einen Kalenderanhang (`termin.ics`, eine Stunde). Die Standort-Adressen dort
@@ -146,7 +149,7 @@ Die beiden Teile laufen unabhängig: Scheitert einer, läuft der andere trotzdem
   Business-Konto, eine Telefonnummern-ID, ein dauerhaftes Token und diese **genehmigte
   Vorlage** (Kategorie „Utility“, Sprache Deutsch, Name z. B. `terminerinnerung`):
 
-  > Hey {{1}}, hier ist noch eine kurze Erinnerung an deinen Termin morgen um {{2}} in der
+  > Hey {{1}}, hier ist noch eine kurze Erinnerung an deinen Termin am {{2}} in der
   > NEST BildungsBar. Du findest uns hier: {{3}}
   >
   > Bring gern alles mit, was du schon vorbereitet hast – zum Beispiel deinen Lebenslauf,
@@ -157,7 +160,8 @@ Die beiden Teile laufen unabhängig: Scheitert einer, läuft der andere trotzdem
   >
   > Wir freuen uns auf dich!
 
-  `{{1}}` = Vorname, `{{2}}` = Uhrzeit („17:00 Uhr“), `{{3}}` = Adresse des Standorts
+  `{{1}}` = Vorname, `{{2}}` = Datum und Uhrzeit („Samstag, 19. Dezember um 17:00 Uhr“),
+  `{{3}}` = Adresse des Standorts
   (`WHATSAPP_ADRESSEN` in `lib/whatsapp.js`, z. B. „coworkit, Grünewalder Str. 29-31, 42657 Solingen“). Dazu ein **Button „Termin absagen“** vom Typ
   „Website aufrufen“, **dynamisch**, URL `https://nest-bildungsbar.de/termin-absagen/{{1}}`
   (der Code setzt den Absage-Schlüssel der Buchung ein). Eine Vorlage **ohne** Button geht
@@ -180,6 +184,41 @@ Die beiden Teile laufen unabhängig: Scheitert einer, läuft der andere trotzdem
   einschließlich zum Termintag. Code: `lib/terminAbsage.js`, `app/api/termin-absage`,
   `components/TerminAbsagen.jsx`; Spalten in `supabase/buchungen.sql`.
 - Cron testen: den Endpoint manuell aufrufen mit Header `Authorization: Bearer <CRON_SECRET>`.
+
+### Warteliste für Beratungstermine
+
+Wer keinen passenden Termin findet, setzt sich im Anfrageformular auf `/terminbuchung`
+(Button **„Auf die Warteliste setzen“**) auf die Warteliste: Standorte auswählen, optional
+WhatsApp anhaken. Der Gast bekommt eine Bestätigung mit Abmelde-Link, das Team eine Info-Mail.
+
+- **Platz frei:** Sagt ein Gast über den Absage-Link ab oder löscht ihr eine Buchung im
+  Partner-Portal, trägt ein Datenbank-Trigger den Termin in `warteliste_freie_plaetze` ein.
+  Die **ältesten 10 Einträge** dieses Standorts bekommen sofort eine Mail (und, wenn gewünscht,
+  eine WhatsApp) mit dem Button **„Jetzt Termin buchen“** → `/warteliste/termin/<id>`. Dort
+  bucht ein Klick den Termin mit den Angaben von der Warteliste (Bestätigung + Kalenderanhang
+  wie bei jeder Buchung). Wer zuerst klickt, bekommt den Platz; die anderen sehen
+  „schon vergeben“ und bleiben auf der Liste. Je Person und Termin gibt es höchstens einen Hinweis.
+  Nur Termine ab morgen; ist der Platz inzwischen wieder belegt, geht nichts raus.
+- **Automatisch beendet:** Wer bucht (egal auf welchem Weg, Abgleich über die E-Mail), wird
+  ausgetragen. Einträge gelten 60 Tage, beendete werden nach 180 Tagen gelöscht (Cron).
+- **Übersicht:** Partner-Portal → Buchungen → „Warteliste“, je Standort, mit Austragen/Löschen.
+- **WhatsApp für die Warteliste** braucht eine zweite **genehmigte Vorlage** (Kategorie
+  „Utility“, Deutsch) und in Vercel `WHATSAPP_TEMPLATE_WARTELISTE` mit ihrem Namen, danach neu
+  deployen (erst dann erscheint die Checkbox). Vorschlag, Name `warteliste_platz_frei`:
+
+  > Hey {{1}}, gute Nachrichten: In der NEST BildungsBar {{3}} ist ein Platz frei geworden –
+  > am {{2}}.
+  >
+  > Tipp auf den Button, um den Termin direkt zu buchen. Wer zuerst bucht, bekommt den Platz.
+  >
+  > Passt es dir nicht? Dann musst du nichts tun, du bleibst auf der Warteliste.
+
+  `{{1}}` = Vorname, `{{2}}` = Datum und Uhrzeit, `{{3}}` = Standort („Wuppertal“). Button
+  „Website aufrufen“ **„Termin buchen“**, dynamisch, URL
+  `https://nest-bildungsbar.de/warteliste/termin/{{1}}`.
+- Code: `lib/warteliste.js`, `lib/terminBuchen.js` (gemeinsam mit `/api/buchung`),
+  `app/api/warteliste/*`, `components/WartelisteTermin.jsx`, `components/WartelisteAbmelden.jsx`;
+  Tabellen und Trigger in `supabase/warteliste.sql`.
 
 ### Mailversand (Resend, sonst lima-city SMTP)
 
@@ -309,11 +348,12 @@ Jeder weitere `git push` deployt automatisch neu.
   Buchungen sind **verbindlich** – der Platz ist sofort vergeben
   (kein Bestätigen nötig), volle Tage werden als „ausgebucht" gesperrt, freie Tage zeigen die
   Restplätze. Beim Buchen wird in `buchungen` gespeichert, das NEST-Team benachrichtigt **und**
-  die buchende Person bekommt sofort eine **Bestätigungsmail**. Am Vortag folgt eine
-  **Erinnerung** (E-Mail + optional WhatsApp) über den Cron. Im **Admin-Bereich** siehst du
+  die buchende Person bekommt sofort eine **Bestätigungsmail**. Drei Tage vorher folgt eine
+  **Erinnerung** (E-Mail + optional WhatsApp) über den Cron. Ist nichts frei, gibt es die
+  **Warteliste** (siehe „Warteliste für Beratungstermine“). Im **Admin-Bereich** siehst du
   pro Tag, **wer** gebucht hat (Name + Kontaktdaten) sowie die Auslastung. Beratungstage &
-  Kapazität einstellbar in `nest-app.js` (`STANDORTE`), `app/api/buchung/route.js`,
-  `app/api/verfuegbarkeit/route.js` und `app/partner-portal/page.jsx` (`KAPAZITAET`/`TERMIN_TAGE`).
+  Kapazität einstellbar in `nest-app.js` (`STANDORTE`), `lib/terminRegeln.js`,
+  und `app/partner-portal/page.jsx` (`KAPAZITAET`/`TERMIN_TAGE`).
 - **NEST-Explore-Jahresgutscheine:** Jedes Partnerunternehmen bekommt pro Jahr je nach
   Kooperation Codes für kostenfreie Explore-Plätze: kleine Kooperation 1, mittlere 2, große 3
   (Stufe aus dem Beitrag im Vertriebscockpit, wie `stufe()` in `lib/vertriebOptionen.js`;

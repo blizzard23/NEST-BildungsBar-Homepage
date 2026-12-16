@@ -621,6 +621,20 @@ fieldset.bb-field { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* Formular in einer Kachel */
 .tb-ask-card { padding: 36px; border-radius: 24px; }
 @media (max-width: 520px) { .tb-ask-card { padding: 24px 18px; } }
+/* Warteliste im Anfrageformular (lib/warteliste.js) */
+.tb-wl { border: 1px solid var(--bb-line-2); border-radius: 16px; padding: 18px 18px 6px; display: grid; gap: 10px; }
+.tb-wl__titel { margin: 0; font-weight: 700; color: var(--bb-ink); }
+.tb-wl__titel::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bb-hl); margin: 0 9px 2px 0; }
+.tb-wl__text { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--bb-text); }
+.tb-wl .bb-check { margin-bottom: 8px; }
+.tb-wl.is-pruefen { border-color: var(--bb-hl); }
+.tb-wl__status { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--bb-text); }
+.tb-wl__status[hidden] { display: none; }
+.tb-wl__status.is-ok { color: var(--bb-ink); font-weight: 600; }
+.tb-wl__status.is-ok::before { content: "✓ "; color: var(--bb-hl); }
+.tb-wl__status.is-fehler { color: #ff9b8f; }
+.tb-ask-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 520px) { .tb-ask-actions .bb-btn { width: 100%; } }
 
 /* ---------- Kleinteile ---------- */
 .bb-center { text-align: center; }

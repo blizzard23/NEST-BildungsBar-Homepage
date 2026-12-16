@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { mitReserviert } from "@/lib/terminReserviert";
+import { KAPAZITAET } from "@/lib/terminRegeln";
 
 /* Liefert die Belegung je Tag für einen Standort (für die „ausgebucht"-/Restplatz-Anzeige).
    Antwort: { kapazitaet: 4|2, belegung: { "YYYY-MM-DD": anzahl } }
@@ -11,8 +12,6 @@ import { mitReserviert } from "@/lib/terminReserviert";
    Es werden nur Zahlen zurückgegeben – keine persönlichen Daten. */
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const KAPAZITAET = { Wuppertal: 4, Essen: 2, Solingen: 2, Remscheid: 2 };
 
 function heuteISO() {
   const d = new Date();

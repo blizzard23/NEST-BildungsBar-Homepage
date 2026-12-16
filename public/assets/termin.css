@@ -140,6 +140,8 @@
 .tb-cal-legend-dot--free { background: #2f9e67; }
 .tb-cal-legend-dot--knapp { background: #e9a100; }
 .tb-cal-legend-dot--full { background: #c2415a; }
+.tb-cal-wl { margin: 12px 0 0; font-size: 13.5px; color: var(--bb-muted); }
+.tb-cal-wl a, .tb-ausweich__note a { color: var(--bb-hl); font-weight: 600; }
 @media (max-width: 460px) {
   .tb-cal-body { padding: 12px; }
   .tb-cal-day { flex-wrap: wrap; row-gap: 6px; padding: 12px; }

@@ -186,6 +186,7 @@ const html = `
                         <span class="tb-cal-legend-item"><span class="tb-cal-legend-dot tb-cal-legend-dot--knapp"></span>1 Platz frei</span>
                         <span class="tb-cal-legend-item"><span class="tb-cal-legend-dot tb-cal-legend-dot--full"></span>Ausgebucht</span>
                       </div>
+                      <p class="tb-cal-wl">Kein passender Tag frei? <a href="#anfrage" class="tb-wl-link">Setz dich auf die Warteliste</a> – wir melden uns, sobald ein Platz frei wird.</p>
                     </div>
                   </div>
 
@@ -213,11 +214,11 @@ const html = `
                       <div class="bb-field"><label for="tb-schule">Schule &amp; Klasse</label><input type="text" id="tb-schule" placeholder="optional"></div>
                     </div>
                     <!-- Freiwillige WhatsApp-Erinnerung (Opt-in). Nur wenn angehakt,
-                         schickt der Erinnerungs-Cron am Vortag zusätzlich eine WhatsApp.
+                         schickt der Erinnerungs-Cron drei Tage vorher zusätzlich eine WhatsApp.
                          Alles zwischen den WA-Markern blendet app/terminbuchung/page.jsx
                          aus, solange WhatsApp nicht konfiguriert ist (lib/whatsapp.js). -->
                     <!--WA-->
-                    <label class="bb-check"><input type="checkbox" id="tb-whatsapp"> <span>Erinnere mich am Tag vorher <b>zusätzlich per WhatsApp</b> an meinen Termin. Dafür wird meine Telefonnummer mit Datum, Uhrzeit und Standort an WhatsApp (Meta) übermittelt (<a href="/datenschutz#whatsapp" target="_blank" rel="noopener">Datenschutz</a>). Freiwillig und jederzeit widerrufbar.</span></label>
+                    <label class="bb-check"><input type="checkbox" id="tb-whatsapp"> <span>Erinnere mich vor dem Termin <b>zusätzlich per WhatsApp</b> an meinen Termin. Dafür wird meine Telefonnummer mit Datum, Uhrzeit und Standort an WhatsApp (Meta) übermittelt (<a href="/datenschutz#whatsapp" target="_blank" rel="noopener">Datenschutz</a>). Freiwillig und jederzeit widerrufbar.</span></label>
                     <p class="tb-err" id="tb-whatsapp-hinweis" style="display:none;">Bitte trag oben deine Handynummer ein, damit wir dich per WhatsApp erinnern können.</p>
                     <!--/WA-->
                     <fieldset class="bb-field">
@@ -266,7 +267,7 @@ const html = `
                     <div class="tb-sum-row"><span class="k">Name</span><span class="v empty" id="sum-name">noch offen</span></div>
                     <button type="submit" class="bb-btn bb-btn--ink bb-btn--block" id="tb-submit" disabled>Jetzt verbindlich buchen</button>
                     <p class="tb-err" id="tb-fehler" style="display:none;"></p>
-                    <p class="tb-summary__note">Kostenfrei. Du bekommst eine Bestätigung per E-Mail und am Tag vorher eine Erinnerung<!--WA--> – auf Wunsch auch per WhatsApp<!--/WA-->.</p>
+                    <p class="tb-summary__note">Kostenfrei. Du bekommst eine Bestätigung per E-Mail und ein paar Tage vorher eine Erinnerung<!--WA--> – auf Wunsch auch per WhatsApp<!--/WA-->.</p>
                   </div>
                 </div>
               </aside>
@@ -281,7 +282,7 @@ const html = `
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
           <h3>Termin gebucht!</h3>
-          <p>Dein Platz ist reserviert. Du bekommst gleich eine Bestätigung per E-Mail – am Tag vorher erinnern wir dich nochmal.</p>
+          <p>Dein Platz ist reserviert. Du bekommst gleich eine Bestätigung per E-Mail – ein paar Tage vorher erinnern wir dich nochmal.</p>
           <div class="tb-recap" id="tb-recap"></div>
           <div class="tb-actions">
             <a class="bb-btn bb-btn--gold" id="tb-send-mail" href="#" style="display:none">Bestätigung per E-Mail senden</a>
@@ -299,7 +300,7 @@ const html = `
       <div class="bb-split bb-split--top">
         <div>
           <h2 class="bb-h2">Passt kein Termin? Stell uns deine Anfrage</h2>
-          <p class="bb-lead" style="margin-top:16px;">Kein passender Slot dabei, eine Frage vorab oder ein anderes Anliegen? Schreib uns einfach – wir melden uns zeitnah bei dir zurück.</p>
+          <p class="bb-lead" style="margin-top:16px;">Kein passender Slot dabei? Setz dich auf die <b>Warteliste</b> – sobald an deinem Standort ein Platz frei wird, bekommst du sofort Bescheid und kannst ihn mit einem Klick buchen. Bei Fragen oder anderen Anliegen schreib uns einfach, wir melden uns zeitnah.</p>
           <ul class="bb-ilist">
             <li><span class="bb-ilist__ic">${IC.clock}</span><div><b>Wann?</b><span>Wuppertal: Di &amp; Do · Essen: Mo · Solingen: Mo · Remscheid: Mi · jeweils 17–19 Uhr</span></div></li>
             <li><span class="bb-ilist__ic">${IC.euro}</span><div><b>Kosten</b><span>0 € – komplett kostenfrei</span></div></li>
@@ -365,8 +366,28 @@ const html = `
               </div>
             </div>
             <div class="bb-field"><label for="an-msg">Deine Nachricht *</label><textarea id="an-msg" placeholder="Worum geht's? Stell uns einfach deine Frage." required></textarea></div>
+            <!-- Warteliste (lib/warteliste.js): eigener Button unten, nutzt Name,
+                 E-Mail und Telefon aus diesem Formular -->
+            <div class="tb-wl" id="an-warteliste">
+              <p class="tb-wl__titel">Kein Termin frei? Ab auf die Warteliste</p>
+              <p class="tb-wl__text">Wird an deinem Standort ein Platz frei, schicken wir dir eine E-Mail<!--WAW--> (auf Wunsch auch eine WhatsApp)<!--/WAW--> mit einem Button – ein Klick und der Termin gehört dir.</p>
+              <fieldset class="bb-field">
+                <legend>Für welchen Standort? <small>Mehrfachauswahl</small></legend>
+                <div class="bb-pills">
+                  <label class="bb-pill"><input type="checkbox" name="an-wl-ort" value="Wuppertal"><span>Wuppertal</span></label>
+                  <label class="bb-pill"><input type="checkbox" name="an-wl-ort" value="Essen"><span>Essen</span></label>
+                  <label class="bb-pill"><input type="checkbox" name="an-wl-ort" value="Solingen"><span>Solingen</span></label>
+                  <label class="bb-pill"><input type="checkbox" name="an-wl-ort" value="Remscheid"><span>Remscheid</span></label>
+                </div>
+              </fieldset>
+              <!--WAW--><label class="bb-check"><input type="checkbox" id="an-wl-whatsapp"> <span>Zusätzlich per <b>WhatsApp</b> benachrichtigen (Telefonnummer oben nötig). Dafür werden Telefonnummer, Termin und Standort an WhatsApp (Meta) übermittelt (<a href="/datenschutz#whatsapp" target="_blank" rel="noopener">Datenschutz</a>). Freiwillig und jederzeit widerrufbar.</span></label><!--/WAW-->
+            </div>
             <label class="bb-check"><input type="checkbox" id="an-privacy" required> Ich bin mit der Verarbeitung meiner Angaben einverstanden (Datenschutz).</label>
-            <div><button type="submit" class="bb-btn bb-btn--ink">Anfrage abschicken</button></div>
+            <p class="tb-wl__status" id="an-wl-status" role="status" aria-live="polite" hidden></p>
+            <div class="tb-ask-actions">
+              <button type="submit" class="bb-btn bb-btn--ink">Anfrage abschicken</button>
+              <button type="button" class="bb-btn bb-btn--light" id="an-wl-btn">Auf die Warteliste setzen</button>
+            </div>
           </form>
         </div>
       </div>

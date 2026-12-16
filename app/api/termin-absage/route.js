@@ -5,6 +5,8 @@ import { clientIp, rateLimitErreicht } from "@/lib/spamSchutz";
 import { buchungsAbsageMail, buchungsAbsageTeamMail } from "@/lib/terminMail";
 import { seitenUrl } from "@/lib/veranstaltungMail";
 import { IST_ABSAGE_TOKEN, terminVorbei } from "@/lib/terminAbsage";
+import { verarbeiteFreiePlaetze } from "@/lib/warteliste";
+import { supabaseServer } from "@/lib/supabaseServer";
 
 /* Absage eines Beratungstermins durch den Gast (lib/terminAbsage.js).
 
@@ -116,6 +118,12 @@ export async function POST(req) {
       } catch (e) { console.error("Terminabsage: Bestätigung fehlgeschlagen –", e?.message); }
     }
   }
+
+  // Der Platz ist frei: Warteliste sofort informieren (der Trigger auf
+  // buchungen hat ihn in warteliste_freie_plaetze eingetragen)
+  try {
+    await verarbeiteFreiePlaetze({ admin: db, sb: supabaseServer() }, { basis: seitenUrl(req) });
+  } catch (e) { console.error("Terminabsage: Warteliste nicht informiert –", e?.message || e); }
 
   return antwort({ ok: true, schon: false, mailed, abgesagt_am: jetzt });
 }

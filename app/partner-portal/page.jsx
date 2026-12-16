@@ -199,6 +199,7 @@ export default function PartnerPortal() {
   const [adminEvents, setAdminEvents] = useState([]);
   const [adminPosts, setAdminPosts] = useState([]);
   const [buchungen, setBuchungen] = useState([]);
+  const [warteliste, setWarteliste] = useState([]); // Warteliste für Beratungstermine (lib/warteliste.js)
   const [anmeldungen, setAnmeldungen] = useState([]); // Unternehmens-Anmeldungen zu Veranstaltungen
   const [adminMesseTermine, setAdminMesseTermine] = useState([]); // alle NEST-Explore-Termine
   const [messeBuchungen, setMesseBuchungen] = useState([]);       // Unternehmen, die einen Explore-Termin gebucht haben
@@ -336,6 +337,8 @@ export default function PartnerPortal() {
     setAdminPosts(po || []);
     const { data: bu } = await supabase.from("buchungen").select("*").order("created_at", { ascending: false });
     setBuchungen(bu || []);
+    const { data: wl } = await supabase.from("warteliste").select("*").order("created_at", { ascending: true });
+    setWarteliste(wl || []);
     const { data: an } = await supabase.from("veranstaltung_anmeldungen").select("*").order("created_at", { ascending: false });
     setAnmeldungen(an || []);
     // NEST Explore: Termine (zentral auf nest-explore.de gepflegt) + die Unternehmen,
@@ -467,7 +470,26 @@ export default function PartnerPortal() {
     setPwNeu(""); setPwMsg(""); toast("Passwort geändert ✅");
   }
 
-  async function buchungLoeschen(id, name) { if (!bestaetigeLoeschen("Buchung von " + (name || "Gast"))) return; await supabase.from("buchungen").delete().eq("id", id); toast("Buchung gelöscht"); ladeAdmin(); }
+  async function buchungLoeschen(id, name) {
+    if (!bestaetigeLoeschen("Buchung von " + (name || "Gast"))) return;
+    await supabase.from("buchungen").delete().eq("id", id);
+    // Der Platz ist frei: Warteliste gleich informieren (sonst erst beim Cron um 17 Uhr)
+    let info = null;
+    try { info = await fetch("/api/warteliste/verarbeiten", { method: "POST" }).then((r) => r.json()); } catch (e) { /* Cron holt es nach */ }
+    toast(info && info.hinweise ? "Buchung gelöscht · " + info.hinweise + (info.hinweise === 1 ? " Person" : " Personen") + " von der Warteliste informiert" : "Buchung gelöscht");
+    ladeAdmin();
+  }
+  async function wartelisteStatus(e, status) {
+    const { error } = await supabase.from("warteliste").update({ status, status_am: new Date().toISOString() }).eq("id", e.id);
+    toast(error ? "Fehler: " + error.message : status === "aktiv" ? "Wieder auf der Warteliste" : "Von der Warteliste genommen");
+    ladeAdmin();
+  }
+  async function wartelisteLoeschen(e) {
+    if (!bestaetigeLoeschen("Warteliste-Eintrag von " + (e.name || "Gast"))) return;
+    const { error } = await supabase.from("warteliste").delete().eq("id", e.id);
+    toast(error ? "Fehler: " + error.message : "Eintrag gelöscht");
+    ladeAdmin();
+  }
 
   // NEST-Explore-Buchung löschen. Der Termin führt in `belegt` mit, wie viele
   // Plätze vergeben sind (daraus baut nest-explore.de die Ausgebucht-Anzeige) –
@@ -1449,6 +1471,66 @@ export default function PartnerPortal() {
                     );
                   })()}
                   </>);
+                  })()}
+
+                  {/* Warteliste für Beratungstermine (lib/warteliste.js) */}
+                  {(() => {
+                    const aktiv = warteliste.filter((e) => e.status === "aktiv");
+                    const vor30 = new Date(Date.now() - 30 * 864e5).toISOString();
+                    const beendet = warteliste.filter((e) => e.status !== "aktiv" && (e.status_am || e.created_at) >= vor30)
+                      .sort((a, b) => String(b.status_am || "").localeCompare(String(a.status_am || "")));
+                    const kurz = (ts) => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
+                    const STATUS = { gebucht: ["gebucht", "#1a8550"], abgemeldet: ["ausgetragen", "var(--text-mute)"], abgelaufen: ["abgelaufen", "var(--text-mute)"] };
+                    const zeile = (e) => (
+                      <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
+                        <div style={e.status !== "aktiv" ? { opacity: 0.7 } : undefined}>
+                          <p style={{ margin: "0 0 2px", fontWeight: 700, color: "var(--navy)" }}>
+                            {e.name} <span style={{ fontWeight: 600, color: "var(--text-mute)" }}>· {(e.standorte || []).join(", ")}</span>
+                            {e.status !== "aktiv" ? <span style={{ marginLeft: "8px", fontSize: "12px", fontWeight: 800, color: (STATUS[e.status] || [])[1] }}>{(STATUS[e.status] || [e.status])[0]} am {kurz(e.status_am)}</span> : null}
+                          </p>
+                          <p style={{ margin: 0, fontSize: "14px", color: "var(--text-soft)" }}>
+                            <a href={`mailto:${e.email}`}>{e.email}</a>
+                            {e.telefon ? <> · <a href={`tel:${e.telefon}`}>{e.telefon}</a></> : ""}
+                            {e.whatsapp ? <span style={{ color: "#1a8550", fontWeight: 600 }}> · WhatsApp</span> : ""}
+                          </p>
+                          <p style={{ margin: "2px 0 0", fontSize: "13px", color: "var(--text-mute)" }}>
+                            seit {kurz(e.created_at)}{e.status === "aktiv" ? " · gültig bis " + kurz(e.gueltig_bis + "T12:00:00") : ""}
+                            {" · "}{e.hinweise ? e.hinweise + (e.hinweise === 1 ? " Hinweis" : " Hinweise") + " verschickt, zuletzt " + kurz(e.zuletzt_hinweis_am) : "noch kein Platz frei geworden"}
+                          </p>
+                          {e.nachricht ? <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--text-soft)", whiteSpace: "pre-line" }}>{e.nachricht}</p> : null}
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "6px", flexShrink: 0, alignSelf: "flex-start" }}>
+                          {e.status === "aktiv"
+                            ? <button className="btn btn-outline" onClick={() => wartelisteStatus(e, "abgemeldet")}>Austragen</button>
+                            : <button className="btn btn-outline" onClick={() => wartelisteStatus(e, "aktiv")}>Wieder aufnehmen</button>}
+                          <button className="btn btn-danger" onClick={() => wartelisteLoeschen(e)}>Löschen</button>
+                        </div>
+                      </div>
+                    );
+                    return (
+                      <div style={{ marginBottom: "32px" }}>
+                        <h3 style={{ fontSize: "20px", fontWeight: 800, color: "var(--navy)", margin: "0 0 4px" }}>Warteliste ({aktiv.length})</h3>
+                        <p style={{ color: "var(--text-soft)", fontSize: "14px", margin: "0 0 14px" }}>
+                          Gäste, die keinen passenden Termin gefunden haben. Wird ein gebuchter Platz frei (Absage oder Löschen hier), bekommen die ältesten Einträge des Standorts automatisch eine Mail{"\u00a0"}– auf Wunsch auch eine WhatsApp – mit Buchungs-Button. Wer bucht, wird automatisch ausgetragen.
+                        </p>
+                        {STANDORT_ORTE.map((ort) => {
+                          const liste = aktiv.filter((e) => (e.standorte || []).includes(ort));
+                          return (
+                            <Aufklapper key={ort} titel={ort}
+                              unter={liste.length ? "Ältester Eintrag seit " + kurz(liste[0].created_at) : "Niemand wartet"}
+                              meta={liste.length ? liste.length + (liste.length === 1 ? " Person" : " Personen") : "leer"}
+                              metaFarbe={liste.length ? undefined : "var(--text-mute)"}>
+                              {liste.length ? liste.map(zeile) : <p style={{ color: "var(--text-soft)", margin: 0 }}>Für {ort} steht gerade niemand auf der Warteliste.</p>}
+                            </Aufklapper>
+                          );
+                        })}
+                        {beendet.length ? (
+                          <Aufklapper titel="Beendet (letzte 30 Tage)" unter="Gebucht, ausgetragen oder abgelaufen" meta={String(beendet.length)} metaFarbe="var(--text-mute)">
+                            {beendet.map(zeile)}
+                          </Aufklapper>
+                        ) : null}
+                      </div>
+                    );
                   })()}
 
                   {/* NEST Explore: Termine + angemeldete Unternehmen (nur Übersicht) */}

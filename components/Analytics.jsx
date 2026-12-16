@@ -45,5 +45,8 @@ function ohneToken(event) {
   if (event.url && event.url.includes("/termin-absagen/")) {
     return { ...event, url: event.url.replace(/\/termin-absagen\/[^/?#]+/, "/termin-absagen") };
   }
+  if (event.url && /\/warteliste\/(termin|abmelden)\//.test(event.url)) {
+    return { ...event, url: event.url.replace(/\/warteliste\/(termin|abmelden)\/[^/?#]+/, "/warteliste/$1") };
+  }
   return event;
 }

@@ -3,17 +3,27 @@ import { sendeMail, mailKonfiguriert, absender, empfaengerTeam } from "@/lib/mai
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { erinnerungsMail, seitenUrl } from "@/lib/veranstaltungMail";
 import { sendeWhatsAppErinnerung, WHATSAPP_ADRESSEN } from "@/lib/whatsapp";
-import { buchungsErinnerungsMail, STANDORT_ADRESSEN } from "@/lib/terminMail";
+import { buchungsErinnerungsMail, STANDORT_ADRESSEN, ERINNERUNG_TAGE_VORHER, terminKurz } from "@/lib/terminMail";
+import { heuteBerlin, plusTage } from "@/lib/terminRegeln";
+import { verarbeiteFreiePlaetze, wartelisteAufraeumen } from "@/lib/warteliste";
+import { supabaseServer } from "@/lib/supabaseServer";
 
 /* Täglicher Cron (siehe vercel.json), zwei voneinander unabhängige Teile:
-   1) Terminbuchungen: allen, die MORGEN einen Beratungstermin haben, eine
-      freundliche Erinnerung per E-Mail und zusätzlich per WhatsApp, wenn die
+   1) Terminbuchungen: allen, die in den nächsten DREI Tagen
+      (ERINNERUNG_TAGE_VORHER) einen Beratungstermin haben und noch nicht
+      erinnert wurden, eine freundliche Erinnerung per E-Mail und zusätzlich
+      per WhatsApp, wenn die
       Person das bei der Buchung angehakt hat (Spalte whatsapp_erinnerung,
       Opt-in; Versand in lib/whatsapp.js). Beide enthalten den Absage-Link
       (lib/terminAbsage.js); abgesagte Termine werden nicht erinnert.
    2) Veranstaltungen: allen Unternehmen, die zu einer Veranstaltung von
       MORGEN angemeldet (und nicht abgemeldet) sind, eine Erinnerung mit
       Abmelde-Button.
+   Bei Buchungen von heute wird nicht erinnert, die Bestätigungsmail ist
+   gerade erst gekommen; sie sind am nächsten Tag dran (wenn der Termin dann
+   noch nicht heute ist).
+   3) Warteliste (lib/warteliste.js): freigewordene Plätze, die noch nicht
+      gemeldet wurden, nachholen; abgelaufene Einträge beenden, alte löschen.
    Schutz: Vercel sendet bei gesetztem CRON_SECRET den Header
    "Authorization: Bearer <CRON_SECRET>". */
 export const runtime = "nodejs";
@@ -48,12 +58,17 @@ async function handle(req) {
   const kannMailen = mailKonfiguriert();
   const von = absender("NEST BildungsBar");
 
-  const buchungen = await buchungsErinnerungen(sb, tag, kannMailen, von);
+  const buchungen = await buchungsErinnerungen(sb, kannMailen, von);
   const veranstaltungen = await veranstaltungsErinnerungen(sb, tag, kannMailen, von);
+  const warteliste = {
+    ...(await verarbeiteFreiePlaetze({ admin: sb, sb: supabaseServer() }, { basis: seitenUrl() })),
+    ...(await wartelisteAufraeumen(sb)),
+  };
+  if (warteliste.fehler) console.error("Warteliste im Cron:", warteliste.fehler);
 
   const fehler = buchungen.fehler || veranstaltungen.fehler;
   return NextResponse.json(
-    { ok: !fehler, tag, anzahl: buchungen.anzahl || 0, mails: buchungen.mails || 0, whatsapps: buchungen.whatsapps || 0, buchungen, veranstaltungen },
+    { ok: !fehler, tag, bis: buchungen.bis, anzahl: buchungen.anzahl || 0, mails: buchungen.mails || 0, whatsapps: buchungen.whatsapps || 0, buchungen, veranstaltungen, warteliste },
     { status: fehler ? 500 : 200 },
   );
 }
@@ -61,12 +76,19 @@ async function handle(req) {
 const IST_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /* 1) Beratungstermine (Tabelle buchungen) */
-async function buchungsErinnerungen(sb, tag, kannMailen, von) {
-  const { data: termine, error } = await sb
+const berlinDatum = (ts) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date(ts));
+
+async function buchungsErinnerungen(sb, kannMailen, von) {
+  const heute = heuteBerlin();
+  const bis = plusTage(heute, ERINNERUNG_TAGE_VORHER);
+  const { data: alle, error } = await sb
     .from("buchungen").select("*")
-    .eq("datum", tag).is("erinnert_am", null).is("abgesagt_am", null);
+    .gt("datum", heute).lte("datum", bis)
+    .is("erinnert_am", null).is("abgesagt_am", null);
   if (error) return { fehler: error.message };
-  if (!termine || !termine.length) return { anzahl: 0, mails: 0, whatsapps: 0 };
+  // Heute gebucht? Dann erst morgen erinnern.
+  const termine = (alle || []).filter((t) => !t.created_at || berlinDatum(t.created_at) < heute);
+  if (!termine.length) return { bis, anzahl: 0, mails: 0, whatsapps: 0 };
 
   const basis = seitenUrl();
   let mails = 0, whatsapps = 0;
@@ -87,7 +109,7 @@ async function buchungsErinnerungen(sb, tag, kannMailen, von) {
     if (t.whatsapp_erinnerung === true) {
       const gesendet = await sendeWhatsAppErinnerung(t.telefon, {
         vorname: String(t.name || "").trim().split(/\s+/)[0],
-        uhrzeit: t.uhrzeit,
+        wann: terminKurz(t),
         adresse: WHATSAPP_ADRESSEN[String(t.standort || "").trim()] ||
           STANDORT_ADRESSEN[String(t.standort || "").trim()] || "NEST BildungsBar " + t.standort,
       }, { absageToken: t.absage_token, buchungId: t.id });
@@ -96,7 +118,7 @@ async function buchungsErinnerungen(sb, tag, kannMailen, von) {
 
     await sb.from("buchungen").update({ erinnert_am: new Date().toISOString().slice(0, 10) }).eq("id", t.id);
   }
-  return { anzahl: termine.length, mails, whatsapps };
+  return { bis, anzahl: termine.length, mails, whatsapps };
 }
 
 /* 2) Veranstaltungen (Tabelle veranstaltung_anmeldungen).

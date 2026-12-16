@@ -24,6 +24,9 @@ const nextConfig = {
       // Absage-Link für Beratungstermine (Mails + WhatsApp): Token steht in der URL
       { source: "/termin-absagen/:token*", headers: INTERN },
       { source: "/api/termin-absage", headers: INTERN },
+      // Warteliste: Buchungs- und Abmelde-Links tragen ein Token in der URL
+      { source: "/warteliste/:pfad*", headers: INTERN },
+      { source: "/api/warteliste/:pfad*", headers: INTERN },
     ];
   },
 };

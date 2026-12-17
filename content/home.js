@@ -206,10 +206,10 @@ const html = `
           <span class="bb-card__links"><a class="bb-link" href="/terminbuchung">Termin buchen</a><a class="bb-link" href="https://www.google.com/maps/search/?api=1&amp;query=Hochstra%C3%9Fe%2065%2C%20Wuppertal" target="_blank" rel="noopener">Route</a></span>
         </div>
         <div class="bb-card">
-          <span class="bb-card__tile"><img src="/assets/img/standort-essen.png" alt="BildungsBar Essen (Innenansicht)" loading="lazy"></span>
+          <span class="bb-card__tile"><img src="/assets/img/standort-essen.jpg" alt="BildungsBar Essen auf der Zeche Zollverein (Innenansicht)" loading="lazy"></span>
           <span class="bb-card__title">Essen</span>
-          <span class="bb-card__meta">Kopstadtplatz 12<br>Mo · 17–19 Uhr</span>
-          <span class="bb-card__links"><a class="bb-link" href="/terminbuchung">Termin buchen</a><a class="bb-link" href="https://www.google.com/maps/search/?api=1&amp;query=Kopstadtplatz%2012%2C%20Essen" target="_blank" rel="noopener">Route</a></span>
+          <span class="bb-card__meta">Zeche Zollverein, Bullmannaue 18<br>Mo · 17–19 Uhr</span>
+          <span class="bb-card__links"><a class="bb-link" href="/terminbuchung">Termin buchen</a><a class="bb-link" href="https://www.google.com/maps/search/?api=1&amp;query=Bullmannaue%2018%2C%2045327%20Essen" target="_blank" rel="noopener">Route</a></span>
         </div>
         <div class="bb-card">
           <span class="bb-card__tile"><img src="/assets/img/standort-solingen.jpg" alt="BildungsBar Solingen im Gründerzentrum" loading="lazy"></span>
@@ -266,7 +266,7 @@ const html = `
       </div>
       <div class="faq-list">
         <div class="faq-item"><button class="faq-question"><span>Was kostet die Beratung?</span><span class="faq-toggle">+</span></button><div class="faq-answer"><div class="faq-answer-inner">Die Beratung in der BildungsBar ist für Schüler:innen und junge Menschen komplett kostenfrei.</div></div></div>
-        <div class="faq-item"><button class="faq-question"><span>Wann und wo habt ihr geöffnet?</span><span class="faq-toggle">+</span></button><div class="faq-answer"><div class="faq-answer-inner">Wir sind von 17 bis 19 Uhr für dich da: dienstags und donnerstags in Wuppertal (Hochstraße 65), montags in Essen (Kopstadtplatz 12) und Solingen (Grünewalder Straße 29-31, im Gründerzentrum) und mittwochs in Remscheid (Hindenburgstraße 10a, in der Gründerschmiede).</div></div></div>
+        <div class="faq-item"><button class="faq-question"><span>Wann und wo habt ihr geöffnet?</span><span class="faq-toggle">+</span></button><div class="faq-answer"><div class="faq-answer-inner">Wir sind von 17 bis 19 Uhr für dich da: dienstags und donnerstags in Wuppertal (Hochstraße 65), montags in Essen (Bullmannaue 18, auf der Zeche Zollverein) und Solingen (Grünewalder Straße 29-31, im Gründerzentrum) und mittwochs in Remscheid (Hindenburgstraße 10a, in der Gründerschmiede).</div></div></div>
         <div class="faq-item"><button class="faq-question"><span>Muss ich einen Termin buchen?</span><span class="faq-toggle">+</span></button><div class="faq-answer"><div class="faq-answer-inner">Am besten buchst du online einen Termin – so können wir uns optimal Zeit für dich nehmen.</div></div></div>
         <div class="faq-item"><button class="faq-question"><span>Für wen ist das Angebot gedacht?</span><span class="faq-toggle">+</span></button><div class="faq-answer"><div class="faq-answer-inner">Für alle jungen Menschen, die sich beruflich orientieren möchten – egal ob noch in der Schule, kurz vor dem Abschluss oder auf der Suche nach einer Ausbildung.</div></div></div>
       </div>

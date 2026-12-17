@@ -133,10 +133,10 @@ const html = `
                       <span class="o-adr">Hochstraße 65 · 42105 Wuppertal</span>
                       <span class="o-header-badge">Di &amp; Do · 17–19 Uhr</span>
                     </button>
-                    <button type="button" class="tb-ort" data-ort="Essen" data-adr="Kopstadtplatz 12, 45127 Essen">
-                      <span class="o-photo"><img src="/assets/img/standort-essen.png" alt="" loading="lazy"></span>
+                    <button type="button" class="tb-ort" data-ort="Essen" data-adr="Bullmannaue 18, 45327 Essen (Zeche Zollverein)">
+                      <span class="o-photo"><img src="/assets/img/standort-essen.jpg" alt="" loading="lazy"></span>
                       <span class="o-header-label">Essen</span>
-                      <span class="o-adr">Kopstadtplatz 12 · 45127 Essen</span>
+                      <span class="o-adr">Bullmannaue 18 · 45327 Essen · auf der Zeche Zollverein</span>
                       <span class="o-header-badge">Mo · 17–19 Uhr</span>
                     </button>
                     <button type="button" class="tb-ort" data-ort="Solingen" data-adr="Grünewalder Straße 29-31, 42657 Solingen (im Gründerzentrum)">

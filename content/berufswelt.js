@@ -73,7 +73,7 @@ const html = `
   <section class="bb-sec">
     <div class="container">
       <div class="bb-split">
-        <div class="bb-frame bb-frame--43"><img src="/assets/img/standort-essen.png" alt="Beratungsraum der BildungsBar Essen" loading="lazy"></div>
+        <div class="bb-frame bb-frame--43"><img src="/assets/img/standort-essen.jpg" alt="Beratungsraum der BildungsBar Essen auf der Zeche Zollverein" loading="lazy"></div>
         <div>
           <h2 class="bb-h2">Wir begleiten dich persönlich</h2>
           <p class="bb-lead" style="margin-top:16px;">Eine Datenbank ist gut – persönliche Beratung ist besser. In der BildungsBar besprechen wir gemeinsam, welche Berufe zu dir passen und vernetzen dich direkt mit passenden Unternehmen.</p>

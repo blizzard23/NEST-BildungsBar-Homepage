@@ -87,9 +87,9 @@ const html = `
           <a class="bb-link bb-card__link" href="/terminbuchung">Termin Wuppertal</a>
         </div>
         <div class="bb-card">
-          <span class="bb-card__tile bb-tile"><img src="/assets/img/standort-essen.png" alt="BildungsBar Essen – Innenansicht" loading="lazy"></span>
+          <span class="bb-card__tile bb-tile"><img src="/assets/img/standort-essen.jpg" alt="BildungsBar Essen auf der Zeche Zollverein – Innenansicht" loading="lazy"></span>
           <span class="bb-card__title">Essen</span>
-          <span class="bb-card__meta">Kopstadtplatz 12, 45127 Essen<br>Mo · 17–19 Uhr</span>
+          <span class="bb-card__meta">Zeche Zollverein, Bullmannaue 18, 45327 Essen<br>Mo · 17–19 Uhr</span>
           <a class="bb-link bb-card__link" href="/terminbuchung">Termin Essen</a>
         </div>
         <div class="bb-card">

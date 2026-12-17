@@ -158,9 +158,9 @@ const html = `
         <span class="bb-card__meta">Hochstraße 65 · 42105 Wuppertal<br>Unser Standort im Bergischen</span>
       </a>
       <a class="bb-card" href="/terminbuchung">
-        <span class="bb-card__tile bb-tile bb-tile--link"><img src="/assets/img/standort-essen.png" alt="BildungsBar Essen (Innenansicht)" loading="lazy"></span>
+        <span class="bb-card__tile bb-tile bb-tile--link"><img src="/assets/img/standort-essen.jpg" alt="BildungsBar Essen auf der Zeche Zollverein (Innenansicht)" loading="lazy"></span>
         <span class="bb-card__title">Essen</span>
-        <span class="bb-card__meta">Kopstadtplatz 12 · 45127 Essen<br>Unser Standort im Ruhrgebiet</span>
+        <span class="bb-card__meta">Zeche Zollverein · Bullmannaue 18 · 45327 Essen<br>Unser Standort im Ruhrgebiet</span>
       </a>
       <a class="bb-card" href="/terminbuchung">
         <span class="bb-card__tile bb-tile bb-tile--link"><img src="/assets/img/standort-solingen.jpg" alt="BildungsBar Solingen im Gründerzentrum" loading="lazy"></span>

@@ -141,7 +141,7 @@ const html = `
         <a class="bb-field bb-field--green" href="/berufswelt?feld=Verkauf%20und%20Vertrieb">
           <span class="bb-field__orb">${IC.bag}</span>
           <span class="bb-field__name">Verkauf &amp; Vertrieb</span>
-          <span class="bb-field__count">12 Berufe</span>
+          <span class="bb-field__count">11 Berufe</span>
         </a>
         <a class="bb-field bb-field--violet" href="/berufswelt?feld=Wirtschaft%20%26%20Verwaltung">
           <span class="bb-field__orb">${IC.briefcase}</span>
